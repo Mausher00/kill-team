@@ -4,7 +4,7 @@ Uso: python3 extract.py nombre   ->  out/nombre.json  (+ imágenes en out/img/no
 import sys, json, re, os
 import pymupdf as fitz
 
-STAT_HDR = re.compile(r'LPA\s*\n.*HERIDAS', re.S)
+STAT_HDR = re.compile(r'LPA\s*\n.*(HERIDAS|\bHER\b)', re.S)
 CATS = ['REGLA DE FACCIÓN', 'ARDID DE ESTRATEGIA', 'ARDID DE TIROTEO', 'EQUIPO DE FACCIÓN',
         'GUÍA DE FICHAS Y MARCADORES', 'OPERACIÓN TÁCTICA', 'REGLAS DE FACCIÓN', 'EQUIPO']
 
@@ -74,10 +74,17 @@ def parse_datacards(doc, name, imgdir):
             nb = min(cand, key=lambda b: abs(b['y0'] - sh['y0']))
             lines = [l.strip() for l in nb['t'].split('\n') if l.strip()]
             apl = None
-            if lines and re.fullmatch(r'\d', lines[-1]): apl = int(lines.pop())
-            nm = ' '.join(lines)
+            pre = ''
+            sl = [l for l in lines[1:] if re.fullmatch(r'\d+"?|\d\s*\+', l)]
+            if len(sl) >= 3:                                   # nombre y atributos en el mismo bloque
+                pre = ' '.join(sl); lines = [lines[0]] + [l for l in lines[1:] if l not in sl]
+            elif lines and re.fullmatch(r'\d', lines[-1]): apl = int(lines.pop())
+            nm = re.sub(r'^(\d+"?\+?\s+)+', '', ' '.join(lines))   # atributos pegados al nombre (reverso de ficha)
             vals = [b for b in bl if b['x0'] > nb['x1'] - 5 and sh['y1'] - 4 < b['y0'] < sh['y1'] + 12 and b is not sh]
-            vtxt = ' '.join(b['t'] for b in sorted(vals, key=lambda b: b['x0']))
+            vtxt = (pre + ' ' + ' '.join(b['t'] for b in sorted(vals, key=lambda b: b['x0']))).strip()
+            mt = re.search(r'(\s+\d+"?\s*\+?)+$', nm)          # atributos pegados al final del nombre
+            if mt and re.search(r'[A-ZÁÉÍÓÚÑ]{3}', nm[:mt.start()]):
+                vtxt = mt.group(0).strip() + ' ' + vtxt; nm = nm[:mt.start()].strip()
             if apl is None:
                 m = re.match(r'\s*(\d)\s', vtxt); apl = int(m.group(1)) if m else None
                 if m: vtxt = vtxt[m.end():]

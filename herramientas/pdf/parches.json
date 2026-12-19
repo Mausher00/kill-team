@@ -1,0 +1,94 @@
+{
+ "senores-dragoneros.js": {
+  "leyacechador": {
+   "s": {
+    "lpa": 4,
+    "mov": "12\"",
+    "salv": "3+",
+    "h": 24
+   }
+  },
+  "cantarroca": {
+   "s": {
+    "lpa": 4,
+    "mov": "12\"",
+    "salv": "3+",
+    "h": 24
+   },
+   "w": [
+    {
+     "n": "Carabina solar",
+     "a": 4,
+     "i": "3+",
+     "d": "3/3",
+     "r": [
+      "Devastadora 1"
+     ]
+    },
+    {
+     "n": "Escupitajo de draco de cresta venenosa",
+     "a": 4,
+     "i": "3+",
+     "d": "3/4",
+     "r": [
+      "Alcance 8\"",
+      "Ráfaga 2\"",
+      "Severa"
+     ]
+    },
+    {
+     "n": "Báculo pétreo",
+     "a": 4,
+     "i": "3+",
+     "d": "3/5",
+     "r": [
+      "PSÍQUICA",
+      "Aturdidora",
+      "Choque",
+      "Letal 5+"
+     ]
+    },
+    {
+     "n": "Colmillos y espolones de dracocorcel",
+     "a": 6,
+     "i": "3+",
+     "d": "3/5",
+     "r": [
+      "Brutal"
+     ]
+    }
+   ]
+  },
+  "dracolita": {
+   "s": {
+    "lpa": 2,
+    "mov": "8\"",
+    "salv": "5+",
+    "h": 7
+   }
+  }
+ },
+ "santificadores.js": {
+  "conflagrador": {
+   "ru": [
+    {
+     "n": "Ráfaga doble",
+     "t": "Elige hasta dos blancos válidos diferentes que no estén en la zona de control de ningún agente enemigo. Dispara con esta arma contra ambos en el orden que elijas (tira cada secuencia por separado). Ráfaga 0\" significa que no puedes elegir blancos secundarios, pero esta arma sigue teniendo la regla de armas Ráfaga a todos los demás efectos de reglas, como la regla Fortaleza condensada (ver Zona de aniquilación: Volkus, Libro básico de Kill Team)."
+    },
+    {
+     "n": "Batería de santificación",
+     "t": "Este agente puede realizar la acción Orbe de santificación (ver equipo de facción). Hacerlo de esta manera no cuenta para el límite de una vez por punto de inflexión (es decir, si también has seleccionado este equipo para otros agentes)."
+    }
+   ]
+  }
+ },
+ "abordadores-armada.js": {
+  "unidad-g-a-t-o": {
+   "kw": [
+    "ABORDADOR DE LA ARMADA IMPERIAL",
+    "IMPERIUM",
+    "UNIDAD G.A.T.O."
+   ]
+  }
+ }
+}

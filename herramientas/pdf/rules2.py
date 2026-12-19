@@ -3,7 +3,7 @@ parse(name) -> lista de cartas {cat, page, side, y, title, sections:[{h, text}],
 """
 import re, pymupdf as fitz
 
-CATS = ['REGLA DE FACCIÓN', 'ARDID DE ESTRATEGIA', 'ARDID DE TIROTEO', 'EQUIPO DE FACCIÓN', 'GUÍA DE FICHAS Y MARCADORES', 'EQUIPO UNIVERSAL']
+CATS = ['REGLA DE FACCIÓN', 'ARDID DE ESTRATEGIA', 'ARDID ESTRATÉGICO', 'ARDID DE TIROTEO', 'EQUIPO DE FACCIÓN', 'GUÍA DE FICHAS Y MARCADORES', 'EQUIPO UNIVERSAL']
 WR = r'(Alcance|Área|Ráfaga|Letal|Penetración|Pesada|Silenciosa|Devastadora|Brutal|Saturación|Equilibrada|Implacable|Incesante|Castigadora|Desgarradora|Severa|Choque|Certera|Limitada|Buscadora|Sobrecalentamiento|Críticos|Aturdidor|Veneno|Lacerante|Rompeescudos|Penetración crítica|Cegadora|-)'
 
 def cls(sp):
@@ -131,7 +131,7 @@ def parse(name):
             nxt = [x['y0'] for x in heads if side(x) == sd and x['y0'] > h['y0'] + 5]
             ybot = min(nxt) - 30 if nxt else page.rect.height
             body = sorted([l for l in L if side(l) == sd and h['y1'] - 1 < l['y0'] < ybot], key=lambda l: (round(l['y0']), l['x0']))
-            card = build(h['t'].strip(), pno, sd, h['y0'], body)
+            card = build(h['t'].strip().replace('ARDID ESTRATÉGICO', 'ARDID DE ESTRATEGIA'), pno, sd, h['y0'], body)
             card['cont'] = any('CONTINÚA EN EL REVERSO' in l['t'] for l in body)
             # Reverso en la misma página (anverso y reverso lado a lado, misma franja vertical)
             if card['cont']:

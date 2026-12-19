@@ -74,7 +74,7 @@ def erratas(name):
     date = None
     for page in doc:
         txt = page.get_text()
-        if not re.search(r'REGISTRO\s+DE\s+ACTUALIZACIONES|ERRATAS ANTERIORES|COMENTARIOS? DE REGLAS', txt): continue
+        if not re.search(r'REGISTRO\s+DE\s+ACTUALIZACI(?:ONES|ÓN)|ERRATAS ANTERIORES|COMENTARIOS? DE REGLAS', txt): continue
         mid = page.rect.width / 2
         L = []
         for b in page.get_text('dict')['blocks']:
@@ -133,6 +133,20 @@ def build(key):
     data = json.load(open(f'out/{key}.json'))
     cards = data['cards']
     wmap = weapons.parse(key, cards)
+    wxy = weapons.parse_xy(key, cards)
+    def bad(ws):
+        n = 0
+        for w in ws:
+            nm, r = w['n'], w['r']
+            if nm[:1].islower() or re.search(r'[a-záéíóúñ)]\d$|\d\s+[A-ZÁÉÍÓÚ]', nm) or len(nm) > 48: n += 1
+            if r.endswith(',') or r.count('(') != r.count(')'): n += 1
+        return n
+    def pick(name):
+        a, b = wmap.get(name) or [], wxy.get(name) or []
+        if not a: return b
+        if not b: return a
+        if bad(a) != bad(b): return a if bad(a) < bad(b) else b
+        return b if len(b) > len(a) else a
     rc = rules2.parse(key)
     errs, date = erratas(key)
     strip = meta.get('strip', [])
@@ -148,13 +162,14 @@ def build(key):
         t = optype(c['name'])
         img_user = meta.get('user_imgs', {}).get(t)
         img = img_user or f"imagenes/{meta['imgdir']}/{c['img']}"
-        ws = wmap.get(c['name']) or c['weapons']
+        ws = pick(c['name']) or c['weapons']
         abil, pend_act = [], None
         for a in c['abil']:
             n, txt = a['n'].strip(), fix(a['t'])
             if re.search(r'\s\d\s+\d\+\s+(\d+/\d+|\*)\s*-?$', txt) and len(txt) < 80: continue      # resto de fila de arma
+            if not n and re.match(r'^(NOMBRE\s+A\b|LPA\s+HERIDAS|(LAS\s+)?ACCIONES DE [A-ZÁÉÍÓÚ]+|\((corto|largo) alcance\)$)', txt): continue   # rótulos sueltos
             if not n:
-                ma = re.match(r"([A-ZÁÉÍÓÚÑÜ¡!¿?'’ \-]{3,}?)\s+(\d+PA)\b\s*(.*)$", txt, re.S)
+                ma = re.match(r"([A-ZÁÉÍÓÚÑÜ¡!¿?'’ ,\-]{3,}?)\s+(\d+PA)\b\s*(.*)$", txt, re.S)
                 if ma and not ma.group(3): pend_act = tcase(ma.group(1)) + ' (' + ma.group(2) + ')'; continue
                 if ma: n, txt, a = tcase(ma.group(1)) + ' (' + ma.group(2) + ')', ma.group(3), dict(a, isAct=True)
                 mn = re.match(r'^\*?([^:\n]{2,40}):\s*', txt)

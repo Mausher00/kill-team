@@ -244,3 +244,7 @@ ROSTERS = {
      'entries': [E('AGUIJÓNLARGO'), E('CEPASOMBRÍA'), E('BOMBACELESTE'), E('GUARDIAENJAMBRE'), E('COMBATIENTE', None)]},
    'equipment': EQUIP},
 }
+
+
+# Comandos añadidos en dic. 2026 (ver rosters_nuevos.py)
+import rosters_nuevos  # noqa: E402,F401

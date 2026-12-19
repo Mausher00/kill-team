@@ -22,6 +22,8 @@ PDF_KEYS = {
     'vespid': 'vespid_stingwings',
 }
 
+PDF_KEYS.update({k: k for k in META if k not in PDF_KEYS.values()})
+
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'Nuevos PDF')
     only = set(sys.argv[2:])
@@ -29,7 +31,7 @@ def main():
     os.chdir(work)
     keys = []
     for pdf in glob.glob(os.path.join(src, '*.pdf')):
-        low = os.path.basename(pdf).lower()
+        low = os.path.basename(pdf).lower().replace('-', '_')
         key = next((v for k, v in PDF_KEYS.items() if k in low), None)
         if not key or (only and key not in only): continue
         shutil.copy(pdf, key + '.pdf')
