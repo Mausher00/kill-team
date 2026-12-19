@@ -12,7 +12,7 @@ FACTIONS['asaltantes-phobos'] = {
   img: "imagenes/asaltantes-phobos.webp",
   desc: "Primaris de armadura Phobos: Infiltradores, Incursores y Saqueadores que golpean desde las sombras.",
   tags: ["Imperium", "Infiltración", "Reconocimiento"],
-  version: "Noviembre 2025",
+  version: "Octubre 2026",
   source: "Phobos Strike Team (dic. 2025)",
   ops: [
     {
@@ -261,7 +261,7 @@ FACTIONS['asaltantes-phobos'] = {
   fr: {
     name: "Omniinterferidor",
     type: "REGLA DE FACCIÓN",
-    text: "GAMBITO ESTRATÉGICO si en la zona de aniquilación hay un agente INFILTRADOR amigo. Elige un agente enemigo visible para un agente INFILTRADOR amigo, o a 6\" o menos de un agente VOCOPIRATA amigo. En la fase de tiroteo de este punto de inflexión, dicho agente enemigo no podrá ser activado ni realizar acciones a menos que se cumpla una de las siguientes condiciones:\n• Tu oponente ha activado un número de agentes enemigos igual al número de agentes INFILTRADOR amigos en la zona de aniquilación cuando se usó este GAMBITO ESTRATÉGICO.\n• Es el último agente enemigo en ser activado.",
+    text: "GAMBITO ESTRATÉGICO si en la zona de aniquilación hay un agente INFILTRADOR amigo. Elige un agente enemigo visible para un agente INFILTRADOR amigo, o a 6\" o menos de un agente VOCOPIRATA amigo. En la fase de tiroteo de este punto de inflexión, dicho agente enemigo no podrá ser activado ni realizar acciones a menos que se cumpla una de las siguientes condiciones:\n• Tu oponente ha completado la activación de un número de agentes enemigos igual al número de agentes INFILTRADOR amigos en la zona de aniquilación cuando se usó este GAMBITO ESTRATÉGICO.\n• Es el último agente enemigo en ser activado.",
     orders: [
       {
         n: "Terror",
@@ -277,7 +277,7 @@ FACTIONS['asaltantes-phobos'] = {
   frs: [
     {
       name: "Omniinterferidor",
-      text: "GAMBITO ESTRATÉGICO si en la zona de aniquilación hay un agente INFILTRADOR amigo. Elige un agente enemigo visible para un agente INFILTRADOR amigo, o a 6\" o menos de un agente VOCOPIRATA amigo. En la fase de tiroteo de este punto de inflexión, dicho agente enemigo no podrá ser activado ni realizar acciones a menos que se cumpla una de las siguientes condiciones:\n• Tu oponente ha activado un número de agentes enemigos igual al número de agentes INFILTRADOR amigos en la zona de aniquilación cuando se usó este GAMBITO ESTRATÉGICO.\n• Es el último agente enemigo en ser activado.",
+      text: "GAMBITO ESTRATÉGICO si en la zona de aniquilación hay un agente INFILTRADOR amigo. Elige un agente enemigo visible para un agente INFILTRADOR amigo, o a 6\" o menos de un agente VOCOPIRATA amigo. En la fase de tiroteo de este punto de inflexión, dicho agente enemigo no podrá ser activado ni realizar acciones a menos que se cumpla una de las siguientes condiciones:\n• Tu oponente ha completado la activación de un número de agentes enemigos igual al número de agentes INFILTRADOR amigos en la zona de aniquilación cuando se usó este GAMBITO ESTRATÉGICO.\n• Es el último agente enemigo en ser activado.",
       subs: [],
     },
     {
@@ -347,24 +347,19 @@ FACTIONS['asaltantes-phobos'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Noviembre 2025",
+      v: "Fe de erratas · Octubre 2026",
       ee: [
         {
-          s: "Agente zapador, regla de armar detonar",
-          t: "Añade este texto al final del primer párrafo… “En una zona de aniquilación que use las reglas de combate cerrado (p. ej., Zona de aniquilación: Mundo Necrópolis), esta arma tiene la regla de armas Letal 5+”.",
+          s: "Reglas de facción, omniinterferidor",
+          t: "Cambia el primer punto a: ‘• \u0007Tu oponente ha completado la activación de un número de agentes enemigos igual al número de agentes INFILTRADOR amigos en la zona de aniquilación cuando se usó este GAMBITO ESTRATÉGICO.",
         },
-      ],
-    },
-    {
-      v: "Cambios · Noviembre 2025",
-      ee: [
         {
           s: "Ardides de estrategia, disparos letales",
           t: "Cambia la parte relevante de la primera frase por: ”[…] o contra un agente que no se encuentre a cubierto y esté a más de 6\" de él, las armas a distancia de ese agente amigo tienen la regla de arma Equilibrada.”",
         },
         {
-          s: "Agentes sargento saqueador y combatiente saqueador, regla paracaídas gravítico y lanzagarfios",
-          t: "Cambia la parte relevante de la primera frase por: “Siempre que este agente trepe, puedes tratar la distancia vertical como […]”",
+          s: "Agente adepto helix, regla ¡sanitario!",
+          t: "Cambia a: “La primera vez durante cada punto de inflexión que otra agente NOVICIA amiga vaya a resultar incapacitada mientras es visible para esta agente y estaba a 3\" o menos de ella, puedes usar esta regla siempre que ni esta ni esa agente estén en la zona de control de algún agente enemigo. Si lo haces, esa agente amiga no queda incapacitada, le queda 1 herida y no puede resultar incapacitada durante el resto de la acción. Después de esa acción, esa agente amiga puede entonces realizar inmediatamente una acción libre de Correr, pero debe terminar ese movimiento en la zona de control de esta agente. Resta 1 a los atributos LPA de esta y de esa agente hasta el final de sus próximas activaciones respectivamente, y si esta regla fue usada durante la activación de esa agente amiga, esa activación termina. No puedes usar esta regla si esta agente resulta incapacitada, o si es una acción de Disparar y esta agente iba a ser el blanco primario o secundario”.",
         },
       ],
     },
@@ -372,8 +367,12 @@ FACTIONS['asaltantes-phobos'] = {
       v: "Erratas anteriores",
       ee: [
         {
-          s: "Agente adepto helix, regla ¡sanitario!",
-          t: "Cambiar a: “La primera vez durante cada punto de inflexión que otro agente ASALTANTE PHOBOS amigo vaya a resultar incapacitado mientras era visible para este agente y estaba a 3\" o menos de él, puedes usar esta regla siempre que ni este ni ese agente estén en la zona de control de algún agente enemigo. Si lo haces, ese agente amigo no queda incapacitado, le quedan 1D3 heridas y no puede resultar incapacitado durante el resto de la acción. Después de esa acción, ese agente amigo puede entonces realizar inmediatamente una acción libre de Correr, pero debe terminar ese movimiento en la zona de control de este agente. Resta 1 a los atributos LPA de este y de ese agente hasta el final de sus próximas activaciones respectivamente, y si esta regla fue usada durante la activación de ese agente amigo, esa activación termina. No puedes usar esta regla si este agente está incapacitado, o si es una acción de Disparar y este agente iba a ser el blanco primario o secundario”.",
+          s: "Agentes sargento saqueador y combatiente saqueador, regla paracaídas gravítico y lanzagarfios",
+          t: "Cambia la parte relevante de la primera frase por: “Siempre que este agente trepe, puedes tratar la distancia vertical como […]”",
+        },
+        {
+          s: "Agente zapador, regla de armar detonar",
+          t: "Añade este texto al final del párrafo: “En una zona de aniquilación que use las reglas de combate cerrado (p. ej., Zona de aniquilación: Mundo Necrópolis), esta arma tiene la regla de armas Letal 5+”.",
         },
       ],
     },

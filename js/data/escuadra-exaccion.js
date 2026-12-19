@@ -12,7 +12,7 @@ FACTIONS['escuadra-exaccion'] = {
   img: "imagenes/escuadra-exaccion.webp",
   desc: "Agentes del Adeptus Arbites que imponen la Lex Imperialis a golpe de escopeta, cibermastín y escudo de asalto.",
   tags: ["Imperium", "Seguridad", "Buscar y destruir"],
-  version: "Junio 2026",
+  version: "Octubre 2026",
   source: "Exaction Squad (jun. 2026)",
   ops: [
     {
@@ -286,26 +286,21 @@ FACTIONS['escuadra-exaccion'] = {
     },
   ],
   fr: {
-    name: "Eficiencia despiadada",
+    name: "Marcado para hacer justicia",
     type: "REGLA DE FACCIÓN",
-    text: "Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare (excepto si dispara una granada frag o perforante) y estás eligiendo un blanco válido, puedes usar esta regla. Si lo haces, tener a otros agentes ESCUADRA DE EXACCIÓN amigos dentro de la zona de control de un agente enemigo no impide que dicho agente enemigo sea elegido.",
+    text: "GAMBITO ESTRATÉGICO. Elige un agente enemigo para que sea tu marca en ese punto de inflexión. Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare, combata o contraataque contra tu marca, las armas de ese agente amigo tienen la regla de armas Castigadora. Cuando tu marca quede incapacitado, puedes elegir a un nuevo agente enemigo para que sea tu marca en ese punto de inflexión (y puedes seguir haciéndolo durante este punto de inflexión).",
     orders: [
-      {
-        n: "Marcado para hacer justicia",
-        t: "GAMBITO ESTRATÉGICO. Elige un agente enemigo para que sea tu marca en ese punto de inflexión. Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare, combata o contraataque contra tu marca, las armas de ese agente amigo tienen la regla de armas Castigadora. Cuando tu marca quede incapacitado, puedes elegir a un nuevo agente enemigo para que sea tu marca en ese punto de inflexión (y puedes seguir haciéndolo durante este punto de inflexión).",
-      },
       {
         n: "Represor",
         t: "Algunas armas que aparecen en las reglas de este comando tienen la regla de armas Represor, indicada abajo. *Represor: Cuando este agente use esta arma:\n• Cada uno de tus bloqueos puede asignarse a bloquear dos éxitos no resueltos (en lugar de uno).\n• Si este agente está contratacando, resuelve el primer dado de ataque (es decir, el defensor en lugar del atacante).",
       },
+      {
+        n: "Eficiencia despiadada",
+        t: "Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare (excepto si dispara una granada frag o perforante) y estás eligiendo un blanco válido, puedes usar esta regla. Si lo haces, tener a otros agentes ESCUADRA DE EXACCIÓN amigos dentro de la zona de control de un agente enemigo no impide que dicho agente enemigo sea elegido.",
+      },
     ],
   },
   frs: [
-    {
-      name: "Eficiencia despiadada",
-      text: "Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare (excepto si dispara una granada frag o perforante) y estás eligiendo un blanco válido, puedes usar esta regla. Si lo haces, tener a otros agentes ESCUADRA DE EXACCIÓN amigos dentro de la zona de control de un agente enemigo no impide que dicho agente enemigo sea elegido.",
-      subs: [],
-    },
     {
       name: "Marcado para hacer justicia",
       text: "GAMBITO ESTRATÉGICO. Elige un agente enemigo para que sea tu marca en ese punto de inflexión. Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare, combata o contraataque contra tu marca, las armas de ese agente amigo tienen la regla de armas Castigadora. Cuando tu marca quede incapacitado, puedes elegir a un nuevo agente enemigo para que sea tu marca en ese punto de inflexión (y puedes seguir haciéndolo durante este punto de inflexión).",
@@ -316,13 +311,14 @@ FACTIONS['escuadra-exaccion'] = {
       text: "Algunas armas que aparecen en las reglas de este comando tienen la regla de armas Represor, indicada abajo. *Represor: Cuando este agente use esta arma:\n• Cada uno de tus bloqueos puede asignarse a bloquear dos éxitos no resueltos (en lugar de uno).\n• Si este agente está contratacando, resuelve el primer dado de ataque (es decir, el defensor en lugar del atacante).",
       subs: [],
     },
+    {
+      name: "Eficiencia despiadada",
+      text: "Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare (excepto si dispara una granada frag o perforante) y estás eligiendo un blanco válido, puedes usar esta regla. Si lo haces, tener a otros agentes ESCUADRA DE EXACCIÓN amigos dentro de la zona de control de un agente enemigo no impide que dicho agente enemigo sea elegido.",
+      subs: [],
+    },
   ],
   pl: {
     s: [
-      {
-        n: "La culpa se ve de lejos",
-        t: "Cuando vayas a elegir un blanco válido para un agente ESCUADRA DE EXACCIÓN amigo, los agentes enemigos a 4\" o menos de él no pueden estar a cubierto (en lugar de a 2\" o menos). Esto puede permitir que el agente sea tomado como blanco (suponiendo que sea visible), pero no le niega la salvación por cobertura de la que disponga, a menos que el agente ESCUADRA DE EXACCIÓN amigo se encuentre a 2\" o menos, como es habitual.",
-      },
       {
         n: "Jurisdicción protegida",
         t: "Cuando un agente dispare contra un agente ESCUADRA DE EXACCIÓN amigo a 2\" o menos de un marcador de objetivo o un agente enemigo, puedes repetir uno de tus dados de defensa.",
@@ -332,15 +328,15 @@ FACTIONS['escuadra-exaccion'] = {
         t: "Cuando un agente ESCUADRA DE EXACCIÓN amigo combata o contraataque, si no se ha movido más que su atributo Movimiento durante la activación, o si es una reacción, sus armas de combate tienen la regla de armas Incesante.",
       },
       {
+        n: "La culpa se ve de lejos",
+        t: "Cuando vayas a elegir un blanco válido para un agente ESCUADRA DE EXACCIÓN amigo, los agentes enemigos a 4\" o menos de él no pueden estar a cubierto (en lugar de a 2\" o menos). Esto puede permitir que el agente sea tomado como blanco (suponiendo que sea visible), pero no le niega la salvación por cobertura de la que disponga, a menos que el agente ESCUADRA DE EXACCIÓN amigo se encuentre a 2\" o menos, como es habitual.",
+      },
+      {
         n: "Decreto terminal",
         t: "Cuando un agente ESCUADRA DE EXACCIÓN amigo dispare contra un agente enemigo a 6\" o menos de él, o cuando un agente TIRADOR ESCUADRA DE EXACCIÓN dispare, las armas a distancia de ese agente amigo tienen la regla de armas Equilibrada.",
       },
     ],
     f: [
-      {
-        n: "La implacable ley del Emperador",
-        t: "Usa este ardid de tiroteo cuando un agente ESCUADRA DE EXACCIÓN amigo realice la acción Disparar y tú hayas elegido un arma con la regla de armas Alcance x (salvo granada frag o perforante). Hasta el final de dicha acción, suma 3\" a la x.",
-      },
       {
         n: "Ejecutar castigo",
         t: "Usa este ardid de tiroteo después de que un agente enemigo dispare o combata contra un agente ESCUADRA DE EXACCIÓN amigo a 6\" o menos de él, y ese agente amigo no quede incapacitado debido a ello. El agente amigo en cuestión puede realizar inmediatamente o bien una acción libre de Combatir o bien una acción libre de Disparar, pero durante dicha acción no se puede combatir contra otro agente enemigo distinto ni tomar como blanco de un disparo a otro agente enemigo distinto (los blancos secundarios de la regla de armas Área sí que pueden ser elegidos de manera normal).",
@@ -350,16 +346,16 @@ FACTIONS['escuadra-exaccion'] = {
         t: "Usa este ardid de tiroteo durante la activación de un agente ESCUADRA DE EXACCIÓN amigo, antes o después de que realice una acción. Elige un agente enemigo en su zona de control. Otro agente ESCUADRA DE EXACCIÓN amigo distinto puede realizar inmediatamente una acción libre de Combatir, pero solo puede combatir contra el agente enemigo elegido.",
       },
       {
+        n: "La implacable ley del Emperador",
+        t: "Usa este ardid de tiroteo cuando un agente ESCUADRA DE EXACCIÓN amigo realice la acción Disparar y tú hayas elegido un arma con la regla de armas Alcance x (salvo granada frag o perforante). Hasta el final de dicha acción, suma 3\" a la x.",
+      },
+      {
         n: "Orden de ejecución",
-        t: "Usa este ardid de tiroteo cuando un agente enemigo realice una acción de misión (salvo Operar portillo). Como alternativa, úsalo al final de la fase de tiroteo y elige un agente enemigo que controle un marcador de objetivo. En cualquiera de los dos casos, la siguiente vez que tu oponente vaya a activar a ese agente enemigo, puedes interrumpir dicha activación y activar a un agente ESCUADRA DE EXACCIÓN amigo apostado. Si lo haces, durante dicha activación el agente amigo en cuestión deberá combatir o disparar contra ese agente enemigo, y hasta entonces no podrá hacerlo contra ningún otro agente enemigo (si esto no es posible, la activación del agente amigo en cuestión se cancelará). Tras completar la activación del agente amigo en cuestión, sigue con la activación de ese agente enemigo (si es posible). No puedes volver a usar este ardid de tiroteo hasta que ese agente enemigo sea activado o quede incapacitado.",
+        t: "Usa este ardid de tiroteo cuando un agente enemigo realice una acción de misión (salvo Abrir brecha y Operar portillo). Como alternativa, úsalo al final de la fase de tiroteo y elige un agente enemigo que controle un marcador de objetivo. En cualquiera de los dos casos, la siguiente vez que tu oponente vaya a activar a ese agente enemigo, puedes interrumpir dicha activación y activar a un agente ESCUADRA DE EXACCIÓN amigo apostado. Si lo haces, durante dicha activación el agente amigo en cuestión deberá combatir o disparar contra ese agente enemigo, y hasta entonces no podrá hacerlo contra ningún otro agente enemigo (si esto no es posible, la activación del agente amigo en cuestión se cancelará). Tras completar la activación del agente amigo en cuestión, sigue con la activación de ese agente enemigo (si es posible). No puedes volver a usar este ardid de tiroteo hasta que ese agente enemigo sea activado o quede incapacitado.",
       },
     ],
   },
   eq: [
-    {
-      n: "Visor de espejo reforzado",
-      t: "Puedes ignorar cualesquiera cambios a los atributos LPA de los agentes ESCUADRA DE EXACCIÓN amigos, que además no se ven afectados por la regla de armas Choque de los agentes enemigos.",
-    },
     {
       n: "Esposas",
       t: "Cuando un agente enemigo vaya a realizar una acción de Retroceder mientras se encuentra en la zona de control de un agente ESCUADRA DE EXACCIÓN amigo, si no hay otros agente enemigos en la zona de control de ese agente amigo, puedes usar esta regla. En tal caso, tira dos D6, o un D6 si ese agente enemigo tiene un atributo Heridas mayor que el del agente amigo en cuestión. Si algún resultado es un 4+, dicho agente enemigo no puede realizar esa acción durante esta activación o reacción (no se gastan PA en ella), y no puedes usar esta regla otra vez durante este punto de inflexión.",
@@ -369,14 +365,27 @@ FACTIONS['escuadra-exaccion'] = {
       t: "Cuando un agente enemigo dispara, combate o contraataca contra un agente ESCUADRA DE EXACCIÓN amigo a 2\" o menos de él, tu oponente no puede repetir los dados de ataque con resultados de 1.",
     },
     {
+      n: "Visor de espejo reforzado",
+      t: "Puedes ignorar cualesquiera cambios a los atributos LPA de los agentes ESCUADRA DE EXACCIÓN amigos, que además no se ven afectados por la regla de armas Choque de los agentes enemigos.",
+    },
+    {
       n: "Proyectiles especiales",
       t: "Hasta 2 veces por punto de inflexión, cuando un agente ESCUADRA DE EXACCIÓN amigo realice una acción de Disparar y elijas una escopeta bólter, una escopeta de verdugo, un pistolón con mira láser o un pistolón, puedes usar esta regla. Si lo haces, elige una de las siguientes reglas de armas para que la tenga el arma en cuestión hasta el final de esa acción:\n• Saturación.\n• Penetración 1, pero solo si el blanco tiene un atributo Salvación de 3+ o mejor.\n• Ráfaga 1\", pero no puedes elegir más de un blanco secundario.",
     },
   ],
   er: [
     {
-      v: "Cambios · Junio 2026",
+      v: "Fe de erratas  · Octubre 2026",
       ee: [
+        {
+          s: "Ardides de tiroteo, orden de ejecución",
+          t: "Cambia la primera frase del primer párrafo por: \"Usa este ardid de tiroteo cuando un agente enemigo realice una acción de misión (salvo Abrir brecha y Operar portillo)\".",
+        },
+        {
+          s: "Agente martirizador, regla ¡sanitario!",
+          t: "Cambia a: “La primera vez durante cada punto de inflexión que otro agente ESCUADRA DE EXACCIÓN amigo vaya a resultar incapacitado mientras es visible para este agente y estaba a 3\" o menos de él, puedes usar esta regla siempre que ni este ni ese agente estén en la zona de control de algún agente enemigo. Si lo haces, ese agente amigo no queda incapacitado, le queda 1 herida y no puede resultar incapacitado durante el resto de la acción. Después de esa acción, ese agente amigo puede entonces realizar inmediatamente una acción libre de Correr, pero debe terminar ese movimiento en la zona de control de este agente. Resta 1 a los atributos LPA de este y de ese agente hasta el final de sus próximas activaciones respectivamente, y si esta regla fue usada durante la activación de ese agente amigo, esa activación termina. No puedes usar esta regla si este agente resulta incapacitado, o si es una acción de Disparar y este agente iba a ser el blanco primario o secundario”.",
+        },
+        { s: "Agente tirador, arma lanzagranadas", t: "Cambia su atributo Atq a “5”. Los atributos Dañ cambian a \"4/5\"" },
         {
           s: "Agente amo adiestrador, regla pauta de ataque",
           t: "Cambia la parte relevante de la segunda frase por \"Elige 2 de las siguientes pautas de ataque […]\"",
@@ -385,25 +394,20 @@ FACTIONS['escuadra-exaccion'] = {
           s: "Agente amo adiestrador, acción orden r-vr",
           t: "Cambiar la parte relevante del efecto a: \"[…] y cambia 1 de sus pautas de ataque\".",
         },
-        { s: "Agente tirador, arma lanzagranadas", t: "Cambia su atributo Atq a “5”. Los atributos Dañ cambian a \"4/5\"" },
+        { s: "Lista de armas del agente amo adiestrador", t: "Se añade el arma “Pistolón”." },
+        {
+          s: "Agente doctoforense, acción lentes de guía",
+          t: "Cambia las partes relevantes de la segunda frase del efecto por: “[...] las armas de ese agente amigo tienen las reglas de arma Letal 5+ y Severa. Si el arma ya tiene esa regla, también tiene la regla de armas Letal 5+”.",
+        },
         {
           s: "Agente revelatum, acción avistar",
           t: "Cambia el primer párrafo del efecto a: \"APOYO. Elige 1 agente enemigo visible para este agente y a 8\" o menos de él. Hasta el final del punto de inflexión, cuando un agente ESCUADRA DE EXACCIÓN amigo que esté a 3” o menos de este agente dispare contra ese agente enemigo, puedes usar este efecto. Si lo haces:\"",
-        },
-        {
-          s: "Agente martirizador, regla ¡sanitario!",
-          t: "Cambia a: “La primera vez durante cada punto de inflexión que otro agente ESCUADRA DE EXACCIÓN amigo vaya a resultar incapacitado mientras es visible para este agente y estaba a 3\" o menos de él, puedes usar esta regla siempre que ni este ni ese agente estén en la zona de control de algún agente enemigo. Si lo haces, ese agente amigo no queda incapacitado, le queda 1 herida y no puede resultar incapacitado durante el resto de la acción. Después de esa acción, ese agente amigo puede entonces realizar inmediatamente una acción libre de Correr, pero debe",
         },
       ],
     },
     {
       v: "Erratas anteriores",
       ee: [
-        { s: "Lista de armas del agente amo adiestrador", t: "Se añade el arma “Pistolón”." },
-        {
-          s: "Agente doctoforense, acción lentes de guía",
-          t: "Cambia las partes relevantes de la segunda frase del efecto por: “[...] las armas de ese agente amigo tienen las reglas de arma Letal 5+ y Severa. Si el arma ya tiene esa regla, también tiene la regla de armas Letal 5+”.",
-        },
         { s: "Reglas de facción", t: "Se añade la regla de facción \"Represor\"." },
         {
           s: "Ardides de tiroteo, orden de ejecución",

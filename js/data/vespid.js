@@ -12,7 +12,7 @@ FACTIONS['vespid'] = {
   img: "imagenes/vespid.webp",
   desc: "Insectoides voladores aliados del Imperio T'au, armados con neutrones y guiados por un dron de vigilancia.",
   tags: ["T'au", "Reconocimiento", "Buscar y destruir"],
-  version: "Agosto 2026",
+  version: "Octubre 2026",
   source: "Vespid Stingwings",
   ops: [
     {
@@ -26,7 +26,7 @@ FACTIONS['vespid'] = {
       ru: [
         {
           n: "Casco de comunión",
-          t: "Una vez durante cada una de las activaciones de este agente, elegir 1 de las siguientes opciones:\n• Gastar 1 punto de comunión de manera gratuita.\n• Gasta 1 punto de comunión y elige 1 agente AGUIJÓN ALADO VÉSPID amigo a 3\" o menos de este agente. Ese otro agente aliado puede realizar inmediatamente una acción de misión libre de 1PA (aún debes gastar 1 punto de Comunión para que realice esa acción normalmente, y esto no se puede ignorar usando el equipo Estimulante de Convergencia).",
+          t: "Una vez durante cada una de las activaciones de este agente, elegir 1 de las siguientes opciones:\n• Gastar 1 punto de comunión de manera gratuita.\n• Gasta 1 punto de comunión y elige otro agente AGUIJÓN ALADO VÉSPID amigo a 3\" o menos de este agente. Ese otro agente aliado puede realizar inmediatamente una acción de misión libre de 1PA (aún debes gastar 1 punto de Comunión para que realice esa acción normalmente, y esto no se puede ignorar usando el equipo Estimulante de Convergencia).",
         },
         {
           n: "Entrar en comunión",
@@ -251,17 +251,30 @@ FACTIONS['vespid'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Agosto 2026",
+      v: "Fe de erratas · Octubre 2026",
       ee: [
         {
-          s: "Ardides de estrategia, agilidad aérea",
-          t: "Cambia la parte relevante de la primera frase por: \"Siempre que un agente dispare contra un agente AGUIJÓN ALADO VÉSPID amigo mientras este último está reaccionando o interrumpiendo, […]\"",
+          s: "Reglas de facción, comunión",
+          t: "Cambiar la parte relevante de 3. a: “Siempre que realices una acción de Recoger marcador o una acción de misión (salvo Abrir brecha y Operar portillo) con un agente AGUIJÓN ALADO VÉSPID amigo, […]”",
         },
         {
           s: "Agente himenóptero, regla casco de comunión",
-          t: "Cambia a: “Una vez durante cada activación de este agente, puedes elegir 1 de las siguientes opciones: • Gastar 1 punto de comunión de manera gratuita. • \u0007Gasta 1 punto de comunión y elige 1 agente AGUIJÓN ALADO VÉSPID amigo a 3\" o menos de este agente. Ese otro agente aliado puede realizar inmediatamente una acción de misión libre de 1PA (aún debes gastar 1 punto de Comunión para que realice esa acción normalmente, y esto no se puede ignorar usando el equipo Estimulante de Convergencia).\"",
+          t: "Cambia la parte relevante del segundo punto a: \"Gasta 1 punto de comunión y elige otro agente AGUIJÓN ALADO VÉSPID amigo a 3\" o menos de este agente\".",
         },
+      ],
+    },
+    {
+      v: "Comentarios de reglas · Octubre 2026",
+      ee: [
         { s: "Selección de comando", t: "Cambia el tercer punto de flecha a: “9 agentes AGUIJÓN ALADO VÉSPID elegidos de la siguiente lista:”" },
+        {
+          s: "Agente himenóptero, regla casco de comunión",
+          t: "Cambia a: “Una vez durante cada activación de este agente, puedes elegir 1 de las siguientes opciones: • Gastar 1 punto de comunión de manera gratuita. • \u0007Gasta 1 punto de comunión y elige 1 agente AGUIJÓN ALADO VÉSPID amigo a 3\" o menos de este agente. Ese otro agente aliado puede realizar inmediatamente una acción de misión libre de 1PA (aún debes gastar 1 punto de Comunión para que realice esa acción normalmente, y esto no se puede ignorar usando el equipo Estimulante de Convergencia)\".",
+        },
+        {
+          s: "Agente aguijónlargo, regla de arma fragmento de neutrones",
+          t: "Cambia la última frase a: “Siempre que un agente que tenga alguna de tus fichas de Fragmento de neutrones sea activado, inflígele 1D3 daños por cada ficha de Fragmento de neutrones que tenga (tira por separado por cada una)\".",
+        },
         {
           s: "Agente dron de vigilancia, regla dron evasivo",
           t: "Cambia el cuarto punto a: “Siempre que este agente tenga una orden de Ocultarse y esté tras cobertura, no puede ser elegido como blanco válido, teniendo esto prioridad sobre todas las demás reglas (p. ej. Buscadora, terreno Aventajado) salvo estar a 2\" o menos.”",
@@ -272,19 +285,15 @@ FACTIONS['vespid'] = {
         },
         { s: "Agente guardiaenjambre", t: "Añadida acción única “Asalto con antorcha celeste\"." },
         { s: "Agente guardiaenjambre, perfil de arma lanzallamas (antorcha celeste)", t: "Añade las reglas de arma “Saturación” y “Ráfaga 0\"”." },
-        {
-          s: "Agente guardiaenjambre, regla de arma antorcha celeste",
-          t: "Cambia la primera frase a: “Un agente solo puede usar esta arma durante la acción Asalto con antorcha celeste (ver reverso de la tarjeta).” Añade este texto al final del párrafo: “*Recuerda que Ráfaga 0\" significa que no puedes elegir blancos secundarios, pero esta arma sigue teniendo la regla de arma Ráfaga a efectos de todas las demás reglas, p.ej., la regla de Fortaleza compacta (ver Zona de aniquilación: Volkus, Libro Básico de Kill Team).”",
-        },
-        {
-          s: "Agente aguijónlargo, regla de arma fragmento de neutrones",
-          t: "Cambia la última frase a: “Siempre que un agente que tenga alguna de tus fichas de Fragmento de neutrones sea activado, inflígele 1D3 daños por cada ficha de Fragmento de neutrones que tenga (tira por separado por cada una)\".",
-        },
       ],
     },
     {
       v: "Erratas anteriores",
       ee: [
+        {
+          s: "Agente guardiaenjambre, regla de arma antorcha celeste",
+          t: "Cambia la primera frase a: “Un agente solo puede usar esta arma durante la acción Asalto con antorcha celeste (ver reverso de la tarjeta).” Añade este texto al final del primer párrafo: “*Recuerda que Ráfaga 0\" significa que no puedes elegir blancos secundarios, pero esta arma sigue teniendo la regla de arma Ráfaga a efectos de todas las demás reglas, p.ej., la regla de Fortaleza compacta (ver Zona de aniquilación: Volkus, Libro Básico de Kill Team).”",
+        },
         {
           s: "Reglas de facción, carga de neutrones",
           t: "Cambia la segunda frase a: Cuando un agente AGUIJÓN ALADO VÉSPID amigo se mueva o use VOLAR, sus armas de neutrones tienen la regla de arma Penetración 1 hasta el final del punto de inflexión.",
@@ -294,16 +303,20 @@ FACTIONS['vespid'] = {
           t: "Cambia la parte relevante de la segunda frase del primer párrafo a: “En el paso de preparación de cada fase de estrategia, retira todos los puntos de comunión del punto de inflexión anterior, y entonces ganas 1D3 puntos de comunión […]” Cambiar las partes relevantes de 2. a: \"Siempre que un agente AGUIJÓN ALADO VÉSPID amigo (salvo DRON) realice la acción de Cargar, […]’ Cambiar la parte relevante de 3. a: “Siempre que realices una acción de Recoger marcador o una acción de misión (salvo Operar portillo) con un agente AGUIJÓN ALADO VÉSPID amigo, […]”",
         },
         {
+          s: "Ardides de estrategia, agilidad aérea",
+          t: "Cambia la parte relevante de la primera frase por: \"Siempre que un agente dispare contra un agente AGUIJÓN ALADO VÉSPID amigo mientras este último está reaccionando o interrumpiendo, […]\"",
+        },
+        {
           s: "Ardides estratégicos, depredadores aerotransportados",
           t: "Cambia a: “Siempre que un agente AGUIJONES ALADOS VÉSPID amigo mueva o use VOLAR durante su activación, sus armas tienen la regla de arma Equilibrada hasta el final del punto de esa activación.”",
         },
         {
-          s: "Ardides de tiroteo, ocelos",
-          t: "Cambia la última frase a: \"Hasta el final de esa acción, obtiene todos los beneficios de la primera y segunda características principales del Terreno aventajado. Al determinar la diferencia de altura entre agentes para las reglas de Terreno aventajado, trata a ese agente amigo como si estuviera 3\" más alto de lo que está en realidad (pero no al determinar la distancia para Comunión)\".",
-        },
-        {
           s: "Ardides de estrategia, aguijón",
           t: "Cambia a: \"Mejora en 1 el atributo Impactar de las garras de los agentes AGUIJÓN ALADO VÉSPID amigos, y esas armas tienen las reglas de armas Letal 5+ y Choque.",
+        },
+        {
+          s: "Ardides de tiroteo, ocelos",
+          t: "Cambia la última frase a: \"Hasta el final de esa acción, obtiene todos los beneficios de la primera y segunda características principales del Terreno aventajado. Al determinar la diferencia de altura entre agentes para las reglas de Terreno aventajado, trata a ese agente amigo como si estuviera 3\" más alto de lo que está en realidad (pero no al determinar la distancia para Comunión)\".",
         },
       ],
     },

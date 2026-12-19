@@ -12,7 +12,7 @@ FACTIONS['garra-nemesis'] = {
   img: "imagenes/garra-nemesis.webp",
   desc: "Comandos de los Amos de la Noche que usan el miedo como arma: venenos, terror psíquico y violencia obscena para aniquilar a sus presas.",
   tags: ["Caos", "Infiltración", "Buscar y destruir"],
-  version: "Junio 2026",
+  version: "Octubre 2026",
   source: "Nemesis Claw (jun. 2026)",
   ops: [
     {
@@ -221,7 +221,7 @@ FACTIONS['garra-nemesis'] = {
     s: [
       {
         n: "La caza negra",
-        t: "Cuando un agente GARRA NÉMESIS amigo dispara, combate o contraataca contra un agente enemigo herido, puedesrepetiruno de tus dados de ataque.",
+        t: "Cuando un agente GARRA NÉMESIS amigo dispara, combate o contraataca contra un agente enemigo que haya sido herido al inicio de la acción, puedesrepetiruno de tus dados de ataque.",
       },
       {
         n: "Avistar la presa",
@@ -275,17 +275,12 @@ FACTIONS['garra-nemesis'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Junio 2026",
+      v: "Comentarios de reglas · Octubre 2026",
       ee: [
         {
-          s: "Agente siembramiedos, acción envenenar objetivo",
-          t: "Cambiar la parte relevante de la tercera frase del efecto a: \"La primera vez que un agente enemigo que no tenga ninguna de tus fichas de Terrotoxinas dispute ese marcador de objetivo, ese agente […]\"",
+          s: "Ardides de estrategia, la caza negra",
+          t: "Cambiar la parte relevante a: “Cuando un agente GARRA NÉMESIS amigo dispara, combate, o contraataca contra un agente enemigo que haya sido herido al inicio de la acción, [...]”",
         },
-      ],
-    },
-    {
-      v: "Cambios · Junio 2026",
-      ee: [
         {
           s: "Reglas de facción, ataviados de medianoche",
           t: "Cambia el primer punto a: “Se encuentra a más de 8\" de agentes enemigos para los que sea visible.” Cambia el segundo punto a: “Se encuentra a 1\" o menos de terreno Pesado que no está por debajo de ella, o cualquier parte de su peana se encuentra bajo terreno Aventajado”.",
@@ -318,6 +313,10 @@ FACTIONS['garra-nemesis'] = {
         {
           s: "Ardides de tiroteo, vocogrito",
           t: "Cambia a: \"Usa este ardid de tiroteo cuando tu oponente fuera a activar un agente enemigo que es visible para algún agente GARRA NÉMESIS amigo. Tira 1D6: si el resultado es mayor que el atributo LPA de ese agente enemigo, tu oponente no puede activarlo durante esta activación, pero, si el resultado es menor o igual al atributo LPA de ese agente enemigo, este ardid no se usa, recuperas los PM gastados y no puedes volver a usarlo durante este punto de inflexión. Si no hay otros agentes enemigos que elegir para ser activados, este ardid no tiene efecto. Este ardid te cuesta 1PM adicional por cada vez previa que lo hayas usado durante la batalla (es decir, 1PM la primera vez, 2PM la segunda vez, etc.)”.",
+        },
+        {
+          s: "Agente siembramiedos, acción envenenar objetivo",
+          t: "Cambiar la parte relevante de la tercera frase del efecto a: \"La primera vez que un agente enemigo que no tenga ninguna de tus fichas de Terrotoxinas dispute ese marcador de objetivo, ese agente […]\"",
         },
         {
           s: "Agente siembramiedos, regla de armas *terrortoxinas",

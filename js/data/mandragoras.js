@@ -12,7 +12,7 @@ FACTIONS['mandragoras'] = {
   img: "imagenes/mandragoras.webp",
   desc: "Asesinos de sombra que se deslizan entre la realidad y el Velo para emboscar a sus presas.",
   tags: ["Aeldari", "Infiltración", "Reconocimiento"],
-  version: "Enero 2026",
+  version: "Noviembre 2026",
   source: "Mandrakes (ene. 2026)",
   ops: [
     {
@@ -96,7 +96,7 @@ FACTIONS['mandragoras'] = {
         },
         {
           n: "Proyección Pareidólica (1PA)",
-          t: "Elige un agente enemigo que sea un blanco válido para esta agente o que esté ENSOMBRECIDO. Hasta el inicio de la siguiente activación de esta agente, hasta que quede incapacitada o hasta que efectúe esta acción de nuevo (lo que ocurra antes), empeora en 1 el atributo Imp de las armas de ese agente enemigo y resta 2\" a su atributo Movimiento (esto no se acumula con las lesiones). Esta agente no puede realizar esta acción si está en la zona de control de un agente enemigo, a menos que el único agente enemigo en cuya zona de control se encuentre sea el elegido para esta acción.",
+          t: "Elige un agente enemigo que sea un blanco válido para esta agente o que esté ENSOMBRECIDO. Hasta el inicio de la siguiente activación de esta agente, hasta que quede incapacitada o hasta que efectúe esta acción de nuevo (lo que ocurra antes), empeora en 1 el atributo Imp de las armas de ese agente enemigo y resta 2\" a su atributo Movimiento (esto no se acumula con las lesiones); además, no se puede sumar nada al atributo LPA de ese agente enemigo (retira todos los cambios positivos que tenga su atributo LPA). Esta agente no puede realizar esta acción si está en la zona de control de un agente enemigo, a menos que el único agente enemigo en cuya zona de control se encuentre sea el elegido para esta acción.",
           isAct: true,
         },
       ],
@@ -143,7 +143,7 @@ FACTIONS['mandragoras'] = {
       },
       {
         n: "Rompealmas",
-        t: "Algunas armas en las reglas de este comando tienen la regla de arma Rompealmas, que se explica a continuación. *Rompealmas: Los dados de defensa con éxito se determinan de forma diferente. Cada resultado igual o menor al atributo LPA del blanco es un éxito y se guarda. Cada resultado mayor que el atributo LPA del blanco es un fallo y se descarta. Todo resultado de 1 es siempre un éxito crítico. Los demás éxitos son éxitos normales. Todo resultado de 6 es siempre un fallo. Nota de diseño: Muchas de las reglas de este comando hacen referencia al atributo LPA de un agente enemigo. Este sería el atributo LPA en el momento en que tiene efecto la regla (es decir, incluyendo cambios).",
+        t: "Algunas armas en las reglas de este comando tienen la regla de arma Rompealmas, que se explica a continuación. *Rompealmas: Los dados de defensa con éxito se determinan de forma diferente. Cada resultado igual o menor al atributo LPA del blanco es un éxito y se guarda. Cada resultado mayor que el atributo LPA del blanco es un fallo y se descarta. Todo resultado de 1 es siempre un éxito crítico. Los demás éxitos son éxitos normales. Todo resultado de 6 es siempre un fallo. Nota de diseño: Muchas de las reglas de este comando hacen referencia al atributo LPA de un agente enemigo. Este sería el atributo LPA en el momento en que tiene efecto la regla (es decir, incluyendo cambios). Si el agente no tiene un atributo LPA (p. ej., agentes NÉMESIS), considera su LPA 4 a efectos de estas reglas)",
       },
       {
         n: "Ensombrecido",
@@ -164,7 +164,7 @@ FACTIONS['mandragoras'] = {
     },
     {
       name: "Rompealmas",
-      text: "Algunas armas en las reglas de este comando tienen la regla de arma Rompealmas, que se explica a continuación. *Rompealmas: Los dados de defensa con éxito se determinan de forma diferente. Cada resultado igual o menor al atributo LPA del blanco es un éxito y se guarda. Cada resultado mayor que el atributo LPA del blanco es un fallo y se descarta. Todo resultado de 1 es siempre un éxito crítico. Los demás éxitos son éxitos normales. Todo resultado de 6 es siempre un fallo. Nota de diseño: Muchas de las reglas de este comando hacen referencia al atributo LPA de un agente enemigo. Este sería el atributo LPA en el momento en que tiene efecto la regla (es decir, incluyendo cambios).",
+      text: "Algunas armas en las reglas de este comando tienen la regla de arma Rompealmas, que se explica a continuación. *Rompealmas: Los dados de defensa con éxito se determinan de forma diferente. Cada resultado igual o menor al atributo LPA del blanco es un éxito y se guarda. Cada resultado mayor que el atributo LPA del blanco es un fallo y se descarta. Todo resultado de 1 es siempre un éxito crítico. Los demás éxitos son éxitos normales. Todo resultado de 6 es siempre un fallo. Nota de diseño: Muchas de las reglas de este comando hacen referencia al atributo LPA de un agente enemigo. Este sería el atributo LPA en el momento en que tiene efecto la regla (es decir, incluyendo cambios). Si el agente no tiene un atributo LPA (p. ej., agentes NÉMESIS), considera su LPA 4 a efectos de estas reglas)",
       subs: [],
     },
     {
@@ -231,35 +231,27 @@ FACTIONS['mandragoras'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Enero 2026",
+      v: "Fe de erratas · Noviembre 2026",
       ee: [
         {
-          s: "Ardides de tiroteo, no hay donde esconderse",
-          t: "Cambia la parte relevante de la segunda frase a: “[…] como si no estuvieran ahí, pero no puede mover más que su atributo Movimiento si es una acción de Cargar y debe terminar esos movimientos en una ubicación en la que pueda ser colocada”.",
-        },
-        {
-          s: "Agente nocturna, regla susurros atormentadores",
-          t: "Cambia la parte relevante de la primera frase a: “[…] puedes tirar 1D6 (no puedes hacerlo si ya has interrumpido la activación de ese agente con esta regla o la regla adicional Persecución obsesiva del agente FAUCES FÚNEBRES durante este punto de inflexión): [...]”",
-        },
-        {
-          s: "Agente fauces fúnebres, acción proyección pareidólica",
-          t: "Borra la parte relevante de la última frase del efecto: “[…] (esto no se acumula con las lesiones); además, no se puede sumar nada al atributo LPA de ese agente enemigo (retira todos los cambios positivos que tenga su atributo LPA)”.",
-        },
-        {
-          s: "Equipo de facción, cepo de cadena",
-          t: "Cambia la última frase a: “Si cualquier resultado es un 4+, dicho agente enemigo no puede realizar esa acción durante esta activación o reacción (no se gastan PA en ella), y no puedes volver a usar esta regla durante este punto de inflexión”.",
+          s: "Reglas de facción, rompealmas",
+          t: "Frase adicional en la nota de diseño: \"Si el agente no tiene un atributo LPA (p. ej., agentes NÉMESIS), considera su LPA 4 a efectos de estas reglas)\".",
         },
         {
           s: "Reglas de facción, paso sombrío",
-          t: "Cambia la primera frase a: “Una vez por punto de inflexión, 1 agente MANDRÁGORA amiga ENSOMBRECIDA puede usar un PASO SOMBRÍO cuando realice la acción de Reposicionarse.”",
+          t: "Cambia la primera frase a: “Una vez por punto de inflexión, 1 agente MANDRÁGORA amiga ENSOMBRECIDA puede usar un PASO SOMBRÍO cuando realice la acción de Reposicionarse\".",
+        },
+        {
+          s: "Equipo de facción, cepo de cadena",
+          t: "Cambia la última frase a: “Si sacas algún 4+, el agente enemigo no puede realizar esa acción durante esta activación/reacción (y no gasta PA en ella), y no puedes usar esta regla de nuevo durante este punto de inflexión”.",
         },
         {
           s: "Equipo de facción, glifo sombrío",
-          t: "Cambia la segunda frase a: “Si lo haces, hasta el inicio de su siguiente activación, mientras esta agente tenga una orden de Ocultarse y esté tras cobertura, no puede ser elegida como blanco válido, teniendo esto prioridad sobre todas las demás reglas (p. ej. Buscadora, Terreno aventajado) salvo estar a 2\" o menos.”",
+          t: "Cambia la segunda frase a: “Hasta el inicio de su siguiente activación, mientras este agente tenga una orden de Ocultarse y esté tras cobertura, no puede ser elegido como blanco válido, teniendo esto prioridad sobre todas las demás reglas (p. ej. Buscadora, Terreno aventajado) salvo estar a 2\" o menos\".",
         },
         {
-          s: "Agente nocturno, regla susurros atormentadores",
-          t: "Cambia la parte relevante de la primera frase por: “[…] puedes tirar 1D6 (no puedes hacerlo si también interrumpiste la activación de ese agente con la regla adicional Persecución obsesiva del agente FAUCES FÚNEBRES durante este punto de inflexión):”’",
+          s: "Ardides de tiroteo, no hay donde esconderse",
+          t: "Cambia la parte relevante de la segunda frase por: \"[…] como si no estuvieran ahí, pero no puede mover más de su atributo Movimiento si es la acción de Carga y debe terminar esos movimientos en una ubicación en la que pueda ser colocado\".",
         },
       ],
     },
@@ -268,7 +260,15 @@ FACTIONS['mandragoras'] = {
       ee: [
         {
           s: "Agente fauces fúnebres, regla persecución obsesiva",
-          t: "Cambia la cuarte frase a: “La siguiente vez que tu oponente vaya a activar un agente enemigo con tu ficha de Persecución obsesiva, si este agente está apostado, puedes activar este agente primero (no puedes hacerlo si también tiraste para evitar la activación de ese agente con la regla adicional Susurros atormentadores del agente NOCTURNO durante este punto de inflexión).” Cambia la última frase a: “Después de completar la activación de este agente, tu oponente activa ese agente enemigo (si es posible), o activa un agente enemigo diferente si no puede.”",
+          t: "Cambia la cuarte frase a: “La siguiente vez que tu oponente vaya a activar un agente enemigo con tu ficha de Persecución obsesiva, si este agente está apostado, puedes activar este agente primero (no puedes hacerlo si también tiraste para evitar la activación de ese agente con la regla adicional Susurros atormentadores del agente NOCTURNO durante este punto de inflexión)\". Cambia la última frase a: “Después de completar la activación de este agente, tu oponente activa ese agente enemigo (si es posible), o activa un agente enemigo diferente si no puede\".",
+        },
+        {
+          s: "Agente fauces fúnebres, acción proyección pareidólica",
+          t: "Elimina la parte relevante de la última frase del efecto: \"[…] (estos no se acumulan con estar lesionado); además, no se puede sumar nada al atributo LPA de ese agente enemigo (retira todos los cambios positivos que tenga su atributo LPA)”.",
+        },
+        {
+          s: "Agente nocturno, regla susurros atormentadores",
+          t: "Cambia la parte relevante de la primera frase por: “[…] puedes tirar 1D6 (no puedes hacerlo si ya has interrumpido la activación de ese agente con esta regla o la regla adicional Persecución obsesiva del agente FAUCES FÚNEBRES durante este punto de inflexión): […]\"",
         },
       ],
     },

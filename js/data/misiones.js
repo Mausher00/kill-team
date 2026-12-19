@@ -202,7 +202,7 @@ window.OPS = {
         'No puedes puntuar más de 2PV con esta operación por punto de inflexión.'] },
     { id: 'dominate', arq: 'Buscar y destruir', name: 'Dominar', en: 'Dominate', img: 'imagenes/misiones/tac-dominate.webp',
       revelar: 'La primera vez que un agente amigo incapacita a un agente enemigo.',
-      reglas: ['Cada vez que un agente amigo incapacita a un agente enemigo, ese agente amigo gana una de tus fichas de Dominio, o dos si ese agente enemigo tenía un atributo de Heridas de 12 o más.'],
+      reglas: ['Cada vez que un agente amigo incapacita a un agente enemigo, ese agente amigo gana una de tus fichas de Dominio, o dos si ese agente enemigo tenía un atributo de Heridas de 13 o más.'],
       pv: ['Al final del tercer y del cuarto punto de inflexión, puedes retirar fichas de Dominio de agentes amigos que estén en la zona de aniquilación y no estén incapacitados. Por cada una que retires, puntúas 1PV.',
         'No puedes puntuar más de 3PV con esta operación por punto de inflexión.'] },
     { id: 'rout', arq: 'Buscar y destruir', name: 'Desbandada', en: 'Rout', img: 'imagenes/misiones/tac-rout.webp',

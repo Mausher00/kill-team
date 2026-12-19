@@ -133,6 +133,19 @@ def parse(name):
             body = sorted([l for l in L if side(l) == sd and h['y1'] - 1 < l['y0'] < ybot], key=lambda l: (round(l['y0']), l['x0']))
             card = build(h['t'].strip(), pno, sd, h['y0'], body)
             card['cont'] = any('CONTINÚA EN EL REVERSO' in l['t'] for l in body)
+            # Reverso en la misma página (anverso y reverso lado a lado, misma franja vertical)
+            if card['cont']:
+                osd = 1 - sd
+                top = h['y0'] - 20
+                ohead = [x['y0'] for x in heads if side(x) == osd and top - 5 < x['y0'] < ybot]
+                region = sorted([l for l in L if side(l) == osd and top <= l['y0'] < ybot], key=lambda l: (round(l['y0']), l['x0']))
+                if region and not ohead and not any('↘' in l['t'] or l['k'] == 'cat' for l in region):
+                    extra = build(card['cat'], pno, osd, 0, region)
+                    if extra['title'] and extra['title'] != card['title']:
+                        extra['sections'].insert(0, {'h': extra['title'], 'text': ''})
+                    card['sections'] += [x for x in extra['sections'] if x['text'] or x['h']]
+                    card['weapons'] += extra['weapons']
+                    card['cont'] = any('CONTINÚA EN EL REVERSO' in l['t'] for l in region)
             cards.append(card)
     return cards
 

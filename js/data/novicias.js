@@ -12,7 +12,7 @@ FACTIONS['novicias'] = {
   img: "imagenes/novicias.webp",
   desc: "Aspirantes de la Adepta Sororitas que demuestran su fe en primera línea con armas, reliquias y fervor.",
   tags: ["Imperium", "Reconocimiento", "Seguridad"],
-  version: "Agosto 2026",
+  version: "Octubre 2026",
   source: "Novitiates",
   ops: [
     {
@@ -327,16 +327,7 @@ FACTIONS['novicias'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Agosto 2026",
-      ee: [
-        {
-          s: "Agente exactora, acción inculcar a latigazos",
-          t: "Cambia la segunda frase a: \"Hasta el final de la siguiente activación de esa agente, suma 1 a su atributo LPA, suma 1\" a su atributo Mov, y puede realizar dos acciones de Combatir durante su siguiente activación, y una de ellas puede ser libre\".",
-        },
-      ],
-    },
-    {
-      v: "Comentarios de reglas · Agosto 2026",
+      v: "Comentarios de reglas · Octubre 2026",
       ee: [
         {
           s: "Ardides de estrategia, defensoras de la fe",
@@ -348,7 +339,11 @@ FACTIONS['novicias'] = {
         },
         {
           s: "Ardides de tiroteo, martirio glorioso",
-          t: "Añade este texto al final de la primera frase: \"Usa este ardid de tiroteo cuando una agente NOVICIA amiga resulte incapacitada, antes de retirarla de la zona de aniquilación\".",
+          t: "Añade este texto al final de la primera frase: \"Usa este ardid de tiroteo cuando una agente NOVICIA amiga resulte incapacitado, antes de retirarlo de la zona de aniquilación\".",
+        },
+        {
+          s: "Ardides de tiroteo, inmolación ardiente",
+          t: "Cambia la primera frase a: […] con un lanzallamas del Ministorum e inflijas daño con algún éxito crítico\".",
         },
       ],
     },
@@ -356,8 +351,8 @@ FACTIONS['novicias'] = {
       v: "Erratas anteriores",
       ee: [
         {
-          s: "Ardides de tiroteo, inmolación ardiente",
-          t: "Cambia la primera frase a: […] con un lanzallamas del Ministorum e inflijas daño con algún éxito crítico\".",
+          s: "Agente exactor, acción inculcar a latigazos",
+          t: "Cambia la segunda frase a: \"Hasta el final de la siguiente activación de ese agente, suma 1 a su atributo LPA, suma 1\" a su atributo Mov, y puede realizar dos acciones de Combatir durante su siguiente activación, y una de ellas puede ser libre\".",
         },
         {
           s: "Agente hospitalaria, regla ¡sanitaria! regla",

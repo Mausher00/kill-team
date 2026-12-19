@@ -42,6 +42,8 @@ def main():
         subprocess.run([sys.executable, os.path.join(HERE, 'extract.py'), k], check=True, stdout=subprocess.DEVNULL)
         subprocess.run([sys.executable, os.path.join(HERE, 'portraits.py'), k], check=True)
     subprocess.run([sys.executable, os.path.join(HERE, 'build.py'), *keys], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, 'postfix.py'),
+                    *[os.path.join(HERE, '..', '..', 'js', 'data', META[k]['file']) for k in keys]], check=True)
     # copiar retratos nuevos (los que no tienen imagen tuya asignada en rosters.py)
     root = os.path.abspath(os.path.join(HERE, '..', '..'))
     rep = json.load(open(os.path.join('out', 'report.json')))

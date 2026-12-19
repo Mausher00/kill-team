@@ -12,7 +12,7 @@ FACTIONS['ala-asesina'] = {
   img: "imagenes/alaasesina.webp",
   desc: "Guerreros del Caos con propulsores de salto que atacan desde las alturas con velocidad y ferocidad devastadoras.",
   tags: ["Caos", "Reconocimiento", "Buscar y destruir"],
-  version: "Agosto 2026",
+  version: "Noviembre 2026",
   source: "Murderwing",
   ops: [
     {
@@ -200,7 +200,7 @@ FACTIONS['ala-asesina'] = {
   fr: {
     name: "Propulsor de salto",
     type: "REGLA DE FACCIÓN",
-    text: "Cuando un agente ALA ASESINA amigo esté realizando una acción de Cargar, Retroceder o Reposicionarse durante su activación, al inicio de cualquier incremento en línea recta y siempre y cuando ninguna parte de su peana se encuentre bajo terreno Aventajado, puede dar un IMPULSO en ese incremento. Si lo hace, no muevas al agente en ese incremento. En su lugar, retíralo de la zona de aniquilación y vuelve a desplegarlo completamente a x\" o menos en horizontal de su ubicación original. X es una distancia de tu elección (redondeando al alza hasta la pulgada más cercana, como en la acción de Reposicionarse), pero se añade a la distancia total de movimiento usada para esa acción (es decir, el movimiento más el IMPULSO no pueden exceder la capacidad de movimiento de la acción).",
+    text: "Cuando un agente ALA ASESINA amigo esté realizando una acción de Cargar, Retroceder o Reposicionarse durante su activación, al inicio de cualquier incremento en línea recta y siempre y cuando ninguna parte de su peana se encuentre bajo terreno Aventajado, puede dar un IMPULSO en ese incremento. Si lo hace, no muevas al agente en ese incremento. En su lugar, retíralo de la zona de aniquilación y vuelve a desplegarlo completamente a x\" o menos en horizontal de su ubicación original. X es una distancia de tu elección (redondeando al alza hasta la pulgada más cercana, como en la acción de Reposicionarse), pero se añade a la distancia total de movimiento usada para esa acción (es decir, el movimiento más el IMPULSO no pueden exceder la capacidad de movimiento de la acción). Ese agente debe desplegarse en una ubicación en la que pueda colocarse y sin ninguna parte de su peana bajo terreno Aventajado. Además, a menos que se trate de la acción de Cargar, no puede desplegarse en la zona de control de ningún agente enemigo. Puede seguir moviéndose tras el IMPULSO si le queda distancia de movimiento y la acción lo permite. Si hace un IMPULSO durante la acción de Cargar, el movimiento no podrá ser mayor de 7\". En una zona de aniquilación que use las reglas de combate cerrado, p.ej. Zona de aniquilación: Mundo Necrópolis, la x\" no puede medirse por encima ni a través de terreno Muro, y ese agente no puede desplegarse al otro lado de un punto de acceso: es decir, no puede usar un IMPULSO a través de una escotilla abierta.",
     orders: [
       {
         n: "Ejemplo de acciones de impulso",
@@ -223,7 +223,7 @@ FACTIONS['ala-asesina'] = {
   frs: [
     {
       name: "Propulsor de salto",
-      text: "Cuando un agente ALA ASESINA amigo esté realizando una acción de Cargar, Retroceder o Reposicionarse durante su activación, al inicio de cualquier incremento en línea recta y siempre y cuando ninguna parte de su peana se encuentre bajo terreno Aventajado, puede dar un IMPULSO en ese incremento. Si lo hace, no muevas al agente en ese incremento. En su lugar, retíralo de la zona de aniquilación y vuelve a desplegarlo completamente a x\" o menos en horizontal de su ubicación original. X es una distancia de tu elección (redondeando al alza hasta la pulgada más cercana, como en la acción de Reposicionarse), pero se añade a la distancia total de movimiento usada para esa acción (es decir, el movimiento más el IMPULSO no pueden exceder la capacidad de movimiento de la acción).",
+      text: "Cuando un agente ALA ASESINA amigo esté realizando una acción de Cargar, Retroceder o Reposicionarse durante su activación, al inicio de cualquier incremento en línea recta y siempre y cuando ninguna parte de su peana se encuentre bajo terreno Aventajado, puede dar un IMPULSO en ese incremento. Si lo hace, no muevas al agente en ese incremento. En su lugar, retíralo de la zona de aniquilación y vuelve a desplegarlo completamente a x\" o menos en horizontal de su ubicación original. X es una distancia de tu elección (redondeando al alza hasta la pulgada más cercana, como en la acción de Reposicionarse), pero se añade a la distancia total de movimiento usada para esa acción (es decir, el movimiento más el IMPULSO no pueden exceder la capacidad de movimiento de la acción). Ese agente debe desplegarse en una ubicación en la que pueda colocarse y sin ninguna parte de su peana bajo terreno Aventajado. Además, a menos que se trate de la acción de Cargar, no puede desplegarse en la zona de control de ningún agente enemigo. Puede seguir moviéndose tras el IMPULSO si le queda distancia de movimiento y la acción lo permite. Si hace un IMPULSO durante la acción de Cargar, el movimiento no podrá ser mayor de 7\". En una zona de aniquilación que use las reglas de combate cerrado, p.ej. Zona de aniquilación: Mundo Necrópolis, la x\" no puede medirse por encima ni a través de terreno Muro, y ese agente no puede desplegarse al otro lado de un punto de acceso: es decir, no puede usar un IMPULSO a través de una escotilla abierta.",
       subs: [],
     },
     {
@@ -302,17 +302,12 @@ FACTIONS['ala-asesina'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Agosto 2026",
+      v: "Fe de erratas · Noviembre 2026",
       ee: [
         {
           s: "Reglas de facción, propulsor de salto",
-          t: "Cambia la parte relevante del segundo párrafo a: \"Si va a hacer un IMPULSO durante la acción de Cargar, el movimiento no podrá ser mayor de 6\"\".",
+          t: "Cambia la parte relevante de la última frase del primer párrafo a: \"Si hace un IMPULSO durante la acción de Cargar, el movimiento no podrá ser mayor de 7\"\".",
         },
-      ],
-    },
-    {
-      v: "Comentarios de reglas · Agosto 2026",
-      ee: [
         {
           s: "Agente señor del caos, dones de condenación",
           t: "Cambia la parte relevante del segundo punto a: “Cuando este agente combate o contraataca y golpeas con un dado de ataque, puedes…”",
@@ -327,7 +322,7 @@ FACTIONS['ala-asesina'] = {
         },
         {
           s: "Reglas de facción, propulsor de salto",
-          t: "Añade este texto al final del primer párrafo: “Si hace un IMPULSO durante la acción de Cargar, no sumes 2\" adicionales a la distancia que puede mover.\" P: ¿Puedo usar Alas de oscuridad durante la activación en la que un agente ESPOLÓN DE LA DISFORMIDAD se despliega desde la disformidad para usar una distancia de movimiento de más de 4\" durante esa activación? R: No. P: Al usar el ardid de tiroteo Luchar sin honor, si algo impide la acción de Retroceder (p. ej. Cepo de cadena de las MANDRÁGORAS ), ¿se recuperan los PM gastados? R: No.",
+          t: "Añade este texto al final del primer párrafo: \"Si va a hacer un IMPULSO durante la acción de Cargar, el movimiento no podrá ser mayor de 6\"\". Esta sección aclara interacciones complejas o ambiguas entre reglas. P: Si he usado el ardid Narcisismo malicioso y mi oponente activa sus dos últimos agentes apostados antes de que yo active un agente (p. ej. Activación en grupo, HERMANOS DE PROGENIE; Todo lo que nos liga, YAEGIRS HERNKYN ), puedo activar entre esas activaciones? R: No. En esas situaciones en las que no tienes una oportunidad normal de activar, el agente ALA ASESINA será el último en activarse en el punto de inflexión. P: ¿Puedo usar Alas de oscuridad durante la activación en la que un agente ESPOLÓN DE LA DISFORMIDAD se despliega desde la disformidad para usar una distancia de movimiento de más de 4\" durante esa activación? R: No.",
         },
       ],
     },

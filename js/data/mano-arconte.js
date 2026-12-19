@@ -12,7 +12,7 @@ FACTIONS['mano-arconte'] = {
   img: "imagenes/mano-arconte.webp",
   desc: "Kabalistas drukhari al servicio de un Arconte: venenos, armas de luzoscura y crueldad refinada.",
   tags: ["Aeldari", "Reconocimiento", "Buscar y destruir"],
-  version: "Enero 2026",
+  version: "Octubre 2026",
   source: "Hand of the Archon (ene. 2026)",
   ops: [
     {
@@ -39,6 +39,29 @@ FACTIONS['mano-arconte'] = {
         {
           n: "Ojo para la tortura",
           t: "Una vez durante cada activación de este agente, si no tiene ninguna de tus fichas de Dolor cuando realiza una acción de Combatir o Disparar, puede obtener una de tus fichas de Dolor cuando elijas un blanco válido o un agente enemigo contra el que combatir.",
+        },
+      ],
+    },
+    {
+      id: "discipulo-de-yaelindra",
+      name: "Discípulo de Yaelindra Kabalista",
+      type: "DISCÍPULO DE YAELINDRA",
+      img: "imagenes/mano-arconte-img/discipulo-de-yaelindra-kabalista.webp",
+      s: { lpa: 2, mov: "7\"", salv: "4+", h: 8 },
+      kw: ["MANO DEL ARCONTE", "AELDARI", "DRUKHARI", "DISCÍPULO DE YAELINDRA"],
+      w: [
+        { n: "Pistola aguijón", a: 4, i: "3+", d: "3/5", r: ["Alcance 8\"", "Letal 5+", "Aguijón*"] },
+        { n: "Cuchillas por doquier", a: 3, i: "3+", d: "3/4", r: [] },
+      ],
+      ru: [
+        {
+          n: "Aguijón",
+          t: "Cuando un agente enemigo queda incapacitado por esta arma, antes de retirarlo de la zona de aniquilación, inflige 1D3 daños a cada otro agente a 2\" o menos ese agente enemigo y visible para él (tira por separado por cada uno). Cada agente que quede subsiguientemente incapacitado debido a esta regla de armas provocará que esto vuelva a suceder.",
+        },
+        {
+          n: "Granada Tormento (1PA)",
+          t: "Elige un agente enemigo a 6\" o menos de este agente y visible para él. El agente enemigo elegido y cada otro agente a 1\" o menos de él hacen un chequeo de veneno. Para que un agente haga un chequeo de veneno, tira 1D6, sumando 1 al resultado si ese agente tiene un atributo Salvación de 4+ o peor: si el resultado es 3+, infliges 1D3 daños a ese agente y este obtiene una de tus fichas de Veneno (si no tiene ya una). Cuando un agente que tenga una de tus fichas de Veneno sea activado, inflígele 1D3 daños. Este agente no puede realizar esta acción si está en la zona de control de un agente enemigo.",
+          isAct: true,
         },
       ],
     },
@@ -81,29 +104,6 @@ FACTIONS['mano-arconte'] = {
       ],
     },
     {
-      id: "discipulo-de-yaelindra",
-      name: "Discípulo de Yaelindra Kabalista",
-      type: "DISCÍPULO DE YAELINDRA",
-      img: "imagenes/mano-arconte-img/discipulo-de-yaelindra-kabalista.webp",
-      s: { lpa: 2, mov: "7\"", salv: "4+", h: 8 },
-      kw: ["MANO DEL ARCONTE", "AELDARI", "DRUKHARI", "DISCÍPULO DE YAELINDRA"],
-      w: [
-        { n: "Pistola aguijón", a: 4, i: "3+", d: "3/5", r: ["Alcance 8\"", "Letal 5+", "Aguijón*"] },
-        { n: "Cuchillas por doquier", a: 3, i: "3+", d: "3/4", r: [] },
-      ],
-      ru: [
-        {
-          n: "Aguijón",
-          t: "Cuando un agente enemigo queda incapacitado por esta arma, antes de retirarlo de la zona de aniquilación, inflige 1D3 daños a cada otro agente a 2\" o menos ese agente enemigo y visible para él (tira por separado por cada uno). Cada agente que quede subsiguientemente incapacitado debido a esta regla de armas provocará que esto vuelva a suceder.",
-        },
-        {
-          n: "Granada Tormento (1PA)",
-          t: "Elige un agente enemigo a 6\" o menos de este agente y visible para él. El agente enemigo elegido y cada otro agente a 1\" o menos de él hacen un chequeo de veneno. Para que un agente haga un chequeo de veneno, tira 1D6, sumando 1 al resultado si ese agente tiene un atributo Salvación de 4+ o peor: si el resultado es 3+, infliges 1D3 daños a ese agente y este obtiene una de tus fichas de Veneno (si no tiene ya una). Cuando un agente que tenga una de tus fichas de Veneno sea activado, inflígele 1D3 daños. Este agente no puede realizar esta acción si está en la zona de control de un agente enemigo.",
-          isAct: true,
-        },
-      ],
-    },
-    {
       id: "elixicante",
       name: "Elixicante Kabalista",
       type: "ELIXICANTE",
@@ -118,12 +118,44 @@ FACTIONS['mano-arconte'] = {
       ru: [
         {
           n: "Drogas de combate",
-          t: "Al final del paso de Elegir agentes, si este agente es elegido para el despliegue, elige una de las siguientes reglas DROGA DE COMBATE, que tendrán los agentes MANO DEL ARCONTE durante esta batalla:\n• Dolorosa: Cuando un dado de ataque inflija un daño de 3 o más a este agente, tira 1D6: con un 6, resta 1 al daño infligido.\n• Adrenaluz: En el paso de preparación de cada fase de estrategia, elige un agente amigo que tenga esta DROGA DE COMBATE; ese agente obtiene una de tus fichas de Dolor.\n• Velocet: Puedes ignorar cualquier cambio al atributo Movimiento de este agente por estar lesionado.",
+          t: "Al final del paso de Elegir agentes, si este agente es elegido para el despliegue, elige una de las siguientes reglas DROGA DE COMBATE, que tendrán los agentes MANO DEL ARCONTE durante esta batalla:\n• Dolorosa: Cuando un dado de ataque inflija un daño de 3 o más a este agente, tira 1D6: con un 6, resta 1 al daño infligido.\n• Adrenaluz: GAMBITO ESTRATÉGICO. Elige un agente amigo que tenga esta DROGA DE COMBATE; ese agente obtiene una de tus fichas de Dolor.\n• Velocet: Puedes ignorar cualquier cambio al atributo Movimiento de este agente por estar lesionado.",
         },
         {
           n: "Administrar Droga (1PA)",
           t: "Elige un agente MANO DEL ARCONTE amigo a 3\" o menos de esta agente y visible para él, y a continuación elige una de las siguientes opciones para ese agente amigo:\n• Recupera hasta 2D3 heridas perdidas.\n• Elige una regla DROGA DE COMBATE distinta para que la tenga en esa batalla (esto reemplaza a la anterior). Este agente no puede realizar esta acción si está en la zona de control de un agente enemigo.",
           isAct: true,
+        },
+      ],
+    },
+    {
+      id: "asesino-partecielos",
+      name: "Asesino Partecielos Kabalista",
+      type: "ASESINO PARTECIELOS",
+      img: "imagenes/mano-arconte-img/asesino-partecielos-kabalista.webp",
+      s: { lpa: 2, mov: "7\"", salv: "4+", h: 8 },
+      kw: ["MANO DEL ARCONTE", "AELDARI", "DRUKHARI", "ASESINO PARTECIELOS"],
+      w: [
+        { n: "Filopluma", a: 4, i: "4+", d: "1/2", r: ["Buscadora", "Saturación", "Silenciosa"] },
+        { n: "Carabina cristalina", a: 4, i: "2+", d: "2/2", r: ["Devastadora 2", "Letal 5+"] },
+        { n: "Cuchillas por doquier", a: 3, i: "3+", d: "3/4", r: [] },
+      ],
+      ru: [
+        {
+          n: "Cazador implacable",
+          t: "Si este agente no realiza la acción única Marcar (ver reverso de la tarjeta) durante su activación, puede realizar dos acciones de Disparar durante su activación, pero debe elegirse un filopluma para una (y solo una) de estas acciones.",
+        },
+        {
+          n: "Presagio",
+          t: "En el paso de Elegir agentes, cuando selecciones el equipo, puedes elegir un agente enemigo u otro agente MANO DEL ARCONTE amigo distinto (revela tu selección cuando reveles el equipo). Cuando se tiren dados de ataque o defensa por ese agente:\n• Si es un agente enemigo, tu oponente debe repetir sus resultados de 6.\n• Si es un agente amigo, puedes repetir cualesquiera de tus resultados de 1.",
+        },
+        {
+          n: "Marcar (1PA)",
+          t: "Elige un agente enemigo visible para este agente. Hasta el final del punto de inflexión, cuando este agente dispare contra ese agente enemigo, puedes usar este efecto.",
+          isAct: true,
+        },
+        {
+          n: "Si lo haces",
+          t: "• Las armas a distancia de este agente tienen la regla de armas Buscadora (Ligero).\n• Ese agente enemigo no puede estar ofuscado. Este agente no puede realizar esta acción si está en la zona de control de un agente enemigo.",
         },
       ],
     },
@@ -172,44 +204,16 @@ FACTIONS['mano-arconte'] = {
       ],
       ru: [],
     },
-    {
-      id: "asesino-partecielos",
-      name: "Asesino Partecielos Kabalista",
-      type: "ASESINO PARTECIELOS",
-      img: "imagenes/mano-arconte-img/asesino-partecielos-kabalista.webp",
-      s: { lpa: 2, mov: "7\"", salv: "4+", h: 8 },
-      kw: ["MANO DEL ARCONTE", "AELDARI", "DRUKHARI", "ASESINO PARTECIELOS"],
-      w: [
-        { n: "Filopluma", a: 4, i: "4+", d: "1/2", r: ["Buscadora", "Saturación", "Silenciosa"] },
-        { n: "Carabina cristalina", a: 4, i: "2+", d: "2/2", r: ["Devastadora 2", "Letal 5+"] },
-        { n: "Cuchillas por doquier", a: 3, i: "3+", d: "3/4", r: [] },
-      ],
-      ru: [
-        {
-          n: "Cazador implacable",
-          t: "Si este agente no realiza la acción única Marcar (ver reverso de la tarjeta) durante su activación, puede realizar dos acciones de Disparar durante su activación, pero debe elegirse un filopluma para una (y solo una) de estas acciones.",
-        },
-        {
-          n: "Presagio",
-          t: "En el paso de Elegir agentes, cuando selecciones el equipo, puedes elegir un agente enemigo u otro agente MANO DEL ARCONTE amigo distinto (revela tu selección cuando reveles el equipo). Cuando se tiren dados de ataque o defensa por ese agente:\n• Si es un agente enemigo, tu oponente debe repetir sus resultados de 6.\n• Si es un agente amigo, puedes repetir cualesquiera de tus resultados de 1.",
-        },
-        {
-          n: "Marcar (1PA)",
-          t: "Elige un agente enemigo visible para este agente. Hasta el final del punto de inflexión, cuando este agente dispare contra ese agente enemigo, puedes usar este efecto.",
-          isAct: true,
-        },
-        {
-          n: "Si lo haces",
-          t: "• Las armas a distancia de este agente tienen la regla de armas Buscadora (Ligero).\n• Ese agente enemigo no puede estar ofuscado. Este agente no puede realizar esta acción si está en la zona de control de un agente enemigo.",
-        },
-      ],
-    },
   ],
   fr: {
     name: "Poder del dolor",
     type: "REGLA DE FACCIÓN",
     text: "Después de que un agente MANO DEL ARCONTE amigo realice una acción, ganará una de tus fichas de Dolor si:\n• Un agente enemigo ha sido lesionado durante esa acción, pero no ha quedado incapacitado.\n• Un agente enemigo ha quedado incapacitado durante esa acción. Si ese agente enemigo tenía un atributo Heridas de 12 o más, en lugar de lo anterior el agente amigo en cuestión gana dos de tus fichas de Dolor. Puedes gastar fichas de Dolor de agentes amigos en potenciaciones siempre que se cumpla la condición “cuándo”. No puedes usar más de una potenciación por activación o reacción, excepto Sentidos estimulados, que puede utilizarse una vez por activación o reacción además de otra potenciación.",
     orders: [
+      {
+        n: "Potenciaciones",
+        t: "Ánima oscura Cuándo: Durante la activación del agente, antes o después de que realice una acción. Efecto: Hasta el inicio de la siguiente activación del agente, suma 1 a su atributo LPA. Rejuvenecimiento acelerado Cuándo: Durante la activación o la reacción del agente, antes o después de que realice una acción. Efecto: El agente recupera hasta 1D3+1 heridas perdidas. Incremento de vitalidad Cuándo: Después de que el agente incapacite a un agente enemigo y dicho agente enemigo sea retirado de la zona de aniquilación. Efecto: El agente puede realizar de inmediato una acción libre de Correr, incluso aunque hubiese realizado una acción que le impidiera realizar acciones de Correr. Sentidos estimulados Cuándo: Tras tirar tus dados de ataque o de defensa por el agente. Efecto: Puedes repetir cualquiera de tus dados que tengan un resultado concreto (p. ej., los que hayan obtenido un resultado de 2).",
+      },
       {
         n: "Rifles",
         t: "Siempre que un agente MANO DEL ARCONTE amigo dispara con un rifle cristalino durante una activación en la que no haya realizado una acción de Cargar, Retroceder o Reposicionarse, esa arma tiene la regla de armas Certera 1. Ten en cuenta que el agente no se ve impedido de realizar esas acciones después de disparar.",
@@ -220,7 +224,12 @@ FACTIONS['mano-arconte'] = {
     {
       name: "Poder del dolor",
       text: "Después de que un agente MANO DEL ARCONTE amigo realice una acción, ganará una de tus fichas de Dolor si:\n• Un agente enemigo ha sido lesionado durante esa acción, pero no ha quedado incapacitado.\n• Un agente enemigo ha quedado incapacitado durante esa acción. Si ese agente enemigo tenía un atributo Heridas de 12 o más, en lugar de lo anterior el agente amigo en cuestión gana dos de tus fichas de Dolor. Puedes gastar fichas de Dolor de agentes amigos en potenciaciones siempre que se cumpla la condición “cuándo”. No puedes usar más de una potenciación por activación o reacción, excepto Sentidos estimulados, que puede utilizarse una vez por activación o reacción además de otra potenciación.",
-      subs: [],
+      subs: [
+        {
+          n: "Potenciaciones",
+          t: "Ánima oscura Cuándo: Durante la activación del agente, antes o después de que realice una acción. Efecto: Hasta el inicio de la siguiente activación del agente, suma 1 a su atributo LPA. Rejuvenecimiento acelerado Cuándo: Durante la activación o la reacción del agente, antes o después de que realice una acción. Efecto: El agente recupera hasta 1D3+1 heridas perdidas. Incremento de vitalidad Cuándo: Después de que el agente incapacite a un agente enemigo y dicho agente enemigo sea retirado de la zona de aniquilación. Efecto: El agente puede realizar de inmediato una acción libre de Correr, incluso aunque hubiese realizado una acción que le impidiera realizar acciones de Correr. Sentidos estimulados Cuándo: Tras tirar tus dados de ataque o de defensa por el agente. Efecto: Puedes repetir cualquiera de tus dados que tengan un resultado concreto (p. ej., los que hayan obtenido un resultado de 2).",
+        },
+      ],
     },
     {
       name: "Rifles",
@@ -233,7 +242,7 @@ FACTIONS['mano-arconte'] = {
       { n: "Artistas de la hoja", t: "Las armas de combate de los agentes MANO DEL ARCONTE amigos tienen la regla de armas Desgarradora." },
       {
         n: "Sádicos despiadados",
-        t: "Siempre que un agente MANO DEL ARCONTE amigo dispare o combata contra un agente enemigo herido, las armas de dicho agente amigo tienen la regla de armas Equilibrada.",
+        t: "Siempre que un agente MANO DEL ARCONTE amigo dispare, combata o contraataque contra un agente enemigo que haya sido herido al inicio de la acción, las armas de dicho agente amigo tienen la regla de armas Equilibrada.",
       },
       {
         n: "Desde la oscuridad, muerte",
@@ -256,7 +265,7 @@ FACTIONS['mano-arconte'] = {
       { n: "Arrogancia atroz", t: "Usa este ardid de tiroteo cuando sea tu turno de activar un agente amigo. Puedes saltarte esa activación." },
       {
         n: "Depredar a los heridos",
-        t: "Usa este ardid de tiroteo tras tirar tus dados de ataque por un agente MANO DEL ARCONTE amigo, si está disparando o combatiendo contra un agente enemigo herido. Puedes repetir cualquiera de tus dados de ataque.",
+        t: "Usa este ardid de tiroteo tras tirar tus dados de ataque por un agente MANO DEL ARCONTE amigo, si está disparando o combatiendo contra un agente enemigo que haya sido herido al inicio de la acción. Puedes repetir cualquiera de tus dados de ataque.",
       },
     ],
   },
@@ -277,42 +286,50 @@ FACTIONS['mano-arconte'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Enero 2026",
+      v: "Fe de erratas · Octubre 2026",
       ee: [
-        { s: "Agente archisibarita", t: "Añadida la regla “Ojo para la tortura”." },
         {
-          s: "Agente elixicante, regla drogas de combate",
-          t: "Cambia el segundo punto a: “Adrenaluz: En el paso de preparación de cada fase de estrategia, puedes elegir un agente amigo que tenga esta DROGA DE COMBATE; ese agente obtiene una de tus fichas de Dolor”.",
+          s: "Ardides de estrategia, sádicos despiadados",
+          t: "Cambiar la parte relevante a: “Siempre que un agente MANO DEL ARCONTE amigo dispare, combata, o contraataque contra un agente enemigo que haya sido herido al inicio de la acción, […]”",
         },
         {
-          s: "Equipo de facción, cepo de cadena",
-          t: "Cambia la última frase a: “Si cualquier resultado es un 4+, dicho agente enemigo no puede realizar esa acción durante esta activación o reacción (no se gastan PA en ella), y no puedes volver a usar esta regla durante este punto de inflexión”.",
+          s: "Ardides de tiroteo, depredar a los heridos",
+          t: "Cambia la parte relevante de la primera frase por: \"[…] si está disparando o combatiendo contra un agente enemigo que haya sido herido al inicio de la acción, […]”.",
         },
+        { s: "Agente archisibarita", t: "Se añade la regla adicionar “Ojo para la tortura”." },
         {
           s: "Agente archisibarita, regla astucia",
-          t: "Cambia la primera frase a: “En el paso de gambito de cada fase de estrategia, si este agente está en la zona de aniquilación y pasas en la primera oportunidad que tengas, ganas 1PM”. Añade este texto al final: “Ignora cada GAMBITO ESTRATÉGICO del pack de misiones (si lo hay) al determinar esto.”",
+          t: "Cambia la primera frase a: En el paso de Gámbito de cada fase de estrategia, si este agente está en la zona de aniquilación y pasas en la primera oportunidad que tengas, ganas 1PM. Añade este texto al final: “Ignora cada GAMBITO ESTRATÉGICO del pack de misiones (si lo hay) al determinar esto\".",
         },
         {
           s: "Agente duelista carmesí, regla duelista carmesí",
-          t: "Cambiar a: “Este agente puede realizar 2 acciones de Combatir durante su activación”.",
+          t: "Cambia a: \"Este agente puede realizar dos acciones de Combatir durante su activación\".",
         },
-        { s: "Agente asesino partecielos, arma filopluma", t: "Cambia su atributo Ataq. a “4”." },
-      ],
-    },
-    {
-      v: "Erratas anteriores",
-      ee: [
+        {
+          s: "Agente elixicante, regla drogas de combate",
+          t: "Cambia el segundo punto a: \"Adrenaluz: En el paso de preparación de casa fase de estrategia, puedes elegir un agente amigo que tenga esta DROGA DE COMBATE; ese agente obtiene una de tus fichas de Dolor\".",
+        },
+        { s: "Agente asesino partecielos, arma filopluma", t: "Cambia su atributo Atq a “4”." },
         {
           s: "Ardides de estrategia, moradores de la noche",
           t: "Cambiar la parte relevante a: “[...] si hay terreno Pesado o Ligero interpuesto, [...]”",
         },
         {
           s: "Ardides de tiroteo, engaño cruel",
-          t: "Cambiar la primera frase a: “Usa este ardid de tiroteo durante la activación de un agente MANO DEL ARCONTE amigo, antes o después de que realice una acción.”",
+          t: "Cambia la primera frase a: Usa este ardid de tiroteo durante la activación de un agente MANO DEL ARCONTE, antes o después de que realice una acción\".",
         },
+      ],
+    },
+    {
+      v: "Erratas anteriores",
+      ee: [
         {
           s: "Reglas de facción, poder del dolor",
-          t: "Cambia la segunda frase del segundo párrafo por: No puedes usar más de una potenciación por activación o reacción, excepto Sentidos estimulados, que puede utilizarse 1 vez por activación o reacción además de otra potenciación.” Sentidos estimulados Cambia el efecto a: “Puedes repetir cualquiera de tus dados que tengan un resultado concreto (p. ej., los que hayan obtenido un resultado de 2)”.",
+          t: "Cambia la segunda frase del segundo párrafo por: \"No puedes usar más de una potenciación por activación o reacción, excepto Sentidos estimulados, que puede utilizarse una vez por activación o reacción además de otra potenciación\". Sentidos estimulados Cambia el efecto a: “Puedes repetir cualquiera de tus dados que tengan un resultado concreto (p. ej., los que hayan obtenido un resultado de 2)”.",
+        },
+        {
+          s: "Equipo de facción, cepo de cadena",
+          t: "Cambia la última frase a: “Si sacas algún 4+, el agente enemigo no puede realizar esa acción durante esta activación/reacción (y no gasta PA en ella), y no puedes usar esta regla de nuevo durante este punto de inflexión”.",
         },
       ],
     },

@@ -74,7 +74,7 @@ def erratas(name):
     date = None
     for page in doc:
         txt = page.get_text()
-        if not re.search(r'REGISTRO DE ACTUALIZACIONES|ERRATAS ANTERIORES|COMENTARIOS? DE REGLAS', txt): continue
+        if not re.search(r'REGISTRO\s+DE\s+ACTUALIZACIONES|ERRATAS ANTERIORES|COMENTARIOS? DE REGLAS', txt): continue
         mid = page.rect.width / 2
         L = []
         for b in page.get_text('dict')['blocks']:
@@ -84,7 +84,7 @@ def erratas(name):
                 if not sp: continue
                 f = max(sp, key=lambda s: len(s['text']))
                 L.append({'x': l['bbox'][0], 'x1': l['bbox'][2], 'y': l['bbox'][1], 'font': f['font'], 'size': f['size'], 't': ''.join(s['text'] for s in l['spans'])})
-        L.sort(key=lambda l: (0 if (l['x'] + l['x1']) / 2 < mid or l['size'] > 25 else 1, round(l['y']), l['x']))
+        L.sort(key=lambda l: (0 if (l['x'] + l['x1']) / 2 < mid or l['size'] > 25 or re.fullmatch(rf'({MONTHS})\s+(\d{{2}}|\d{{4}})', l['t'].strip().upper()) else 1, round(l['y']), l['x']))
         for l in L:
             t = l['t'].strip()
             eng = 'Engschrift' in l['font']

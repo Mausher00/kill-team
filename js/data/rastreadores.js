@@ -12,7 +12,7 @@ FACTIONS['rastreadores'] = {
   img: "imagenes/rastreadores.webp",
   desc: "Exploradores t'au que marcan blancos con telémetros y coordinan un enjambre de drones de apoyo.",
   tags: ["T'au", "Infiltración", "Reconocimiento"],
-  version: "Agosto 2026",
+  version: "Noviembre 2026",
   source: "Pathfinders",
   ops: [
     {
@@ -326,7 +326,7 @@ FACTIONS['rastreadores'] = {
     orders: [
       {
         n: "Marcador telemétrico (1PA)",
-        t: "Elige un agente enemigo visible para este agente. Dicho agente enemigo gana una de tus fichas de Marcador telemétrico (hasta un máximo de cuatro). Un agente no puede realizar esta acción si está en la zona de control de agentes enemigos. Si un agente (salvo DRON DE RECONOCIMIENTO MB3) realiza una acción de Disparar (salvo Ponerse en guardia) y esta acción durante la misma activación, solo puede tomar como blanco de esta acción al blanco de la acción de Disparar (y viceversa).",
+        t: "Elige un agente enemigo visible para este agente. Dicho agente enemigo gana una de tus fichas de Marcador telemétrico (hasta un máximo de cinco). Un agente no puede realizar esta acción si está en la zona de control de agentes enemigos. Si un agente (salvo DRON DE RECONOCIMIENTO MB3) realiza una acción de Disparar (salvo Ponerse en guardia) y esta acción durante la misma activación, solo puede tomar como blanco de esta acción al blanco de la acción de Disparar (y viceversa). Una vez durante cada una de sus activaciones, cuando un agente enemigo que tenga alguna de tus fichas de Marcador telemétrico realice una acción de Correr, Cargar, Retroceder o Reposicionarse, retira una de esas fichas. Aunque solo algunos agentes RASTREADOR pueden realizar la acción de Marcador telemétrico, todos los agentes RASTREADOR se benefician de sus efectos. Cuando un agente RASTREADOR amigo dispare con un arma de su tarjeta de datos (salvo la granada fundidora de un GRANADERO DE ASALTO), tendrá reglas adicionales determinadas por el número de tus fichas de Marcador telemétrico que tenga el blanco. Estas son acumulativas, de modo que si un agente enemigo tiene dos de tus fichas de Marcador telemétrico, el agente amigo que está disparando aplica las reglas por 1 y 2 fichas durante esa secuencia.",
       },
     ],
   },
@@ -337,7 +337,7 @@ FACTIONS['rastreadores'] = {
       subs: [
         {
           n: "Marcador telemétrico (1PA)",
-          t: "Elige un agente enemigo visible para este agente. Dicho agente enemigo gana una de tus fichas de Marcador telemétrico (hasta un máximo de cuatro). Un agente no puede realizar esta acción si está en la zona de control de agentes enemigos. Si un agente (salvo DRON DE RECONOCIMIENTO MB3) realiza una acción de Disparar (salvo Ponerse en guardia) y esta acción durante la misma activación, solo puede tomar como blanco de esta acción al blanco de la acción de Disparar (y viceversa).",
+          t: "Elige un agente enemigo visible para este agente. Dicho agente enemigo gana una de tus fichas de Marcador telemétrico (hasta un máximo de cinco). Un agente no puede realizar esta acción si está en la zona de control de agentes enemigos. Si un agente (salvo DRON DE RECONOCIMIENTO MB3) realiza una acción de Disparar (salvo Ponerse en guardia) y esta acción durante la misma activación, solo puede tomar como blanco de esta acción al blanco de la acción de Disparar (y viceversa). Una vez durante cada una de sus activaciones, cuando un agente enemigo que tenga alguna de tus fichas de Marcador telemétrico realice una acción de Correr, Cargar, Retroceder o Reposicionarse, retira una de esas fichas. Aunque solo algunos agentes RASTREADOR pueden realizar la acción de Marcador telemétrico, todos los agentes RASTREADOR se benefician de sus efectos. Cuando un agente RASTREADOR amigo dispare con un arma de su tarjeta de datos (salvo la granada fundidora de un GRANADERO DE ASALTO), tendrá reglas adicionales determinadas por el número de tus fichas de Marcador telemétrico que tenga el blanco. Estas son acumulativas, de modo que si un agente enemigo tiene dos de tus fichas de Marcador telemétrico, el agente amigo que está disparando aplica las reglas por 1 y 2 fichas durante esa secuencia.",
         },
       ],
     },
@@ -400,11 +400,11 @@ FACTIONS['rastreadores'] = {
   ],
   er: [
     {
-      v: "Fe de erratas · Agosto 2026",
+      v: "Fe de erratas · Noviembre 2026",
       ee: [
         {
           s: "Reglas de facción, marcadores telemétricos",
-          t: "Se añade esta línea al final de la tabla: Fichas de Marcador telemétrico - Reglas adicionales Regla de arma Buscadora",
+          t: "Cambia la quinta fila de la tabla a: Fichas de marcador telemétrico Reglas adicionales 5 Regla de arma Buscadora si el blanco está a 8\" o menos.",
         },
         {
           s: "Ardid de tiroteo, protocolos de salvamento",
@@ -420,7 +420,11 @@ FACTIONS['rastreadores'] = {
         },
         {
           s: "Reglas de facción, marcadores telemétricos",
-          t: "Cambia la regla adicional del 1 de la tabla de Fichas de marcador telemétrico a: \"Reglas de arma Saturación y Equilibrada\". Cambia la regla adicional del 2 de la tabla de Fichas de marcador telemétrico a: “Mejora en 1 el atributo Imp de las armas a distancia de ese agente amigo (hasta un máximo de 3+)\".",
+          t: "Cambia la regla adicional del 1 de la tabla de Fichas de marcador telemétrico a: \"Reglas de arma Saturación y Equilibrada\". Cambia la regla adicional del 2 de la tabla de Fichas de marcador telemétrico a: “Mejora en 1 el atributo Imp de las armas a distancia de ese agente amigo (hasta un máximo de 3+)\". Se añade esta línea al final de la tabla: Fichas de marcador telemétrico Reglas adicionales 5 Regla de arma Buscadora",
+        },
+        {
+          s: "Reglas de facción, marcadores telemétricos, acción marcador telemétrico",
+          t: "Cambia la segunda frase del efecto a: \"Dicho agente enemigo gana una de tus fichas de Marcador telemétrico (hasta un máximo de cinco)\".",
         },
         {
           s: "Equipo de facción, granada fotónica",
@@ -430,6 +434,11 @@ FACTIONS['rastreadores'] = {
           s: "Equipo de facción, marcador telemétrico de alta intensidad",
           t: "Cambia la parte relevante de la primera frase por: “Hasta dos veces por punto de inflexión, cuando [...]”",
         },
+      ],
+    },
+    {
+      v: "Erratas anteriores",
+      ee: [
         {
           s: "Agente shas’ui, regla arte de la guerra",
           t: "Cambia la primera frase a: “GAMBITO ESTRATÉGICO una vez por batalla si este agente está en la zona de aniquilación. Elige 1 de las siguientes opciones y aplica sus reglas hasta el final del punto de inflexión. No puedes elegir cada opción más de una vez por batalla:”",
@@ -438,14 +447,9 @@ FACTIONS['rastreadores'] = {
           s: "Agente interferidor transpectral",
           t: "Elimina la acción \"Visión multidimensional\" y añade la regla adicional \"Visión multidimensional\".",
         },
-      ],
-    },
-    {
-      v: "Erratas anteriores",
-      ee: [
         {
           s: "Agente rastreador técnico sanitario; regla ¡sanitario!",
-          t: "Cambia a: “La primera vez durante cada punto de inflexión que otro agente RASTREADOR amigo (salvo DRON vaya a resultar incapacitado mientras es visible para este agente y está a 3\" o menos de él, puedes usar esta regla siempre que ni este ni ese agente estén en la zona de control de algún agente enemigo. Si lo haces, ese agente amigo no queda incapacitado, le queda 1 herida y no puede resultar incapacitado durante el resto de la acción. Después de esa acción, ese agente amigo puede entonces realizar inmediatamente una acción libre de Correr, pero debe terminar ese movimiento en la zona de control de este agente. Resta 1 a los atributos LPA de este y de ese agente hasta el final de sus próximas activaciones respectivamente, y si esta regla fue usada durante la activación de ese agente amigo, esa activación termina. No puedes usar esta regla si este agente está incapacitado, o si es una acción de Disparar y este agente iba a ser el blanco primario o secundario”.",
+          t: "Cambia a: “La primera vez durante cada punto de inflexión que otro agente RASTREADOR amigo (salvo DRON) vaya a resultar incapacitado mientras es visible para este agente y está a 3\" o menos de él, puedes usar esta regla siempre que ni este ni ese agente estén en la zona de control de algún agente enemigo. Si lo haces, ese agente amigo no queda incapacitado, le queda 1 herida y no puede resultar incapacitado durante el resto de la acción. Después de esa acción, ese agente amigo puede entonces realizar inmediatamente una acción libre de Correr, pero debe terminar ese movimiento en la zona de control de este agente. Resta 1 a los atributos LPA de este y de ese agente hasta el final de sus próximas activaciones respectivamente, y si esta regla fue usada durante la activación de ese agente amigo, esa activación termina. No puedes usar esta regla si este agente está incapacitado, o si es una acción de Disparar y este agente iba a ser el blanco primario o secundario”.",
         },
         {
           s: "Agente dron antigravedad mv33, regla inhibidor de gravedad",
