@@ -191,6 +191,7 @@ function renderHome() {
 
 const HOME_NAV = [
   ['partida.html', 'swords', 'Partida', 'Marcador, turnos y puntos de mando', 1],
+  ['calculadora.html', 'calculator', 'Calculadora', 'Cuenta los puntos al acabar'],
   ['builder.html', 'hammer', 'Constructor', 'Crea y guarda tus bandas'],
   ['misiones/misiones.html', 'map-2', 'Misiones', 'Mazo, mapas y escenografía'],
   ['historial.html', 'chart-bar', 'Historial', 'Partidas jugadas y resultados'],

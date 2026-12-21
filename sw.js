@@ -2,11 +2,12 @@
 //  sw.js — Service worker: la app funciona sin conexión.
 //  GENERADO por herramientas/pwa/generar_sw.py — no editar a mano.
 // ============================================================
-const VERSION = '50148de041';
+const VERSION = '2c10157fa9';
 const CORE = [
 "index.html",
 "builder.html",
 "partida.html",
+"calculadora.html",
 "historial.html",
 "comandos.html",
 "liga.html",
@@ -19,6 +20,7 @@ const CORE = [
 "css/fonts.css",
 "css/fx.css",
 "css/iconos.css",
+"css/juego.css",
 "css/modos.css",
 "css/partida.css",
 "css/styles.css",
@@ -96,6 +98,7 @@ const CORE = [
 "js/grupo.js",
 "js/nube.js",
 "js/partida.js",
+"js/puntos.js",
 "js/render.js",
 "js/ui.js",
 "js/usuarios.js",

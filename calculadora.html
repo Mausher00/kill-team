@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Calculadora de puntos · Kill Zone</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="imagenes/app/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="imagenes/app/icono-192.png">
+  <link rel="stylesheet" href="css/iconos.css">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/fx.css">
+  <link rel="stylesheet" href="css/partida.css">
+  <link rel="stylesheet" href="css/juego.css">
+  <style>
+    html, body { height: auto; overflow: auto; }
+    .cz { max-width: 1000px; margin: 0 auto; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+    .cz-top { display: flex; align-items: center; gap: 10px; margin: 0 -12px; padding: 8px 12px; border-bottom: 2px solid var(--orange); }
+    .cz-top h1 { flex: 1; font: 800 22px var(--font-display); text-transform: uppercase; color: #fff; }
+    .cz-top .icon-btn { height: 40px; }
+    .cz-act { display: flex; gap: 8px; margin-top: 16px; } .cz-act .icon-btn { height: 48px; flex: 1; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="cz">
+    <header class="cz-top"><a class="btn-back" href="index.html" title="Volver a la app" aria-label="Volver a la app"><i class="ti ti-arrow-left"></i></a><h1>Calculadora de puntos</h1><a class="icon-btn" href="partida.html"><i class="ti ti-swords"></i> Partida</a></header>
+    <main id="calc"></main>
+    <div class="cz-act"><button class="icon-btn accent" id="share"><i class="ti ti-share"></i> Compartir resultado</button><button class="icon-btn" id="reset"><i class="ti ti-refresh"></i> Poner a cero</button></div>
+  </div>
+  <script>const FACTIONS = {}; const KEYWORDS = {};</script>
+  <script src="js/data/misiones.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/puntos.js"></script>
+  <script>
+    // Calculadora suelta: no necesita partida. Se recuerda en este dispositivo (kt.calculadora).
+    const P = KT.puntos, box = document.getElementById('calc');
+    const nuevo = n => ({ name: n || '', crit: 0, tac: 0, start: 10, dead: 0, adj: 0, prim: null });
+    let C = KT.store.get('calculadora', null);
+    if (!C || !Array.isArray(C.pl) || C.pl.length !== 2) C = { mazo: '2025', pl: [nuevo(), nuevo()] };
+    const nm = i => C.pl[i].name.trim() || 'Jugador ' + (i + 1);
+    function draw() {
+      KT.store.set('calculadora', C);
+      const a = document.activeElement, sig = box.contains(a) ? JSON.stringify(a.dataset) : null;
+      box.innerHTML = P.html({ ...C, sc: P.cuentaDos(C.pl, C.mazo), edit: true });
+      if (sig) [...box.querySelectorAll('button')].find(b => JSON.stringify(b.dataset) === sig)?.focus({ preventScroll: true });
+      P.animaNums(box);
+    }
+    box.addEventListener('click', e => {
+      const t = e.target.closest('[data-calc]'); if (!t) return;
+      const { calc: f, v } = t.dataset, p = C.pl[+t.dataset.p];
+      if (f === 'mazo') C.mazo = v;
+      else if (f === 'prim') p.prim = p.prim === v ? null : v;
+      else if (f === 'start') { p.start = P.clamp(+v, P.MIN_AG, P.MAX_AG); p.dead = Math.min(p.dead, p.start); }
+      else if (f === 'dead') p.dead = P.clamp(+v, 0, p.start);
+      else p[f] = +v;
+      draw();
+    });
+    // el nombre se actualiza sin redibujar: redibujar al salir del campo se comería el toque siguiente
+    box.addEventListener('input', e => {
+      const i = e.target.dataset.calcname; if (i == null) return;
+      C.pl[+i].name = e.target.value; KT.store.set('calculadora', C);
+      box.querySelector(`.kc-vs span.p${+i + 1}`).textContent = nm(+i);
+      const s = P.cuentaDos(C.pl, C.mazo).map(x => x.total), d = s[0] - s[1];
+      if (d) box.querySelector('.kc-verdict').textContent = `Gana ${nm(d > 0 ? 0 : 1)} por ${Math.abs(d)}`;
+    });
+    document.getElementById('reset').addEventListener('click', () => {
+      const old = C; C = { mazo: C.mazo, pl: C.pl.map(p => ({ ...nuevo(p.name), start: p.start })) }; draw();
+      KT.toast('Puntos a cero', { action: 'Deshacer', onAction: () => { C = old; draw(); } });
+    });
+    document.getElementById('share').addEventListener('click', async () => {
+      const s = P.cuentaDos(C.pl, C.mazo), w = s[0].total === s[1].total ? null : s[0].total > s[1].total ? 0 : 1;
+      const text = [w == null ? `Empate a ${s[0].total}` : `Gana ${nm(w)} ${s[w].total}–${s[1 - w].total}`,
+        ...[0, 1].map(i => `${nm(i)}: ${s[i].total} PV (crítica ${s[i].crit}, eliminación ${s[i].kill}, táctica ${s[i].tac}, principal +${s[i].prim})`)].join('\n');
+      try { if (navigator.share) await navigator.share({ title: 'Resultado de Kill Team', text }); else { await navigator.clipboard.writeText(text); KT.toast('Resultado copiado', { type: 'ok' }); } }
+      catch (e) { if (e?.name !== 'AbortError') KT.toast('No se pudo compartir', { type: 'err' }); }
+    });
+    draw();
+  </script>
+</body>
+</html>

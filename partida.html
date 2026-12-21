@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/fx.css">
   <link rel="stylesheet" href="css/partida.css">
+  <link rel="stylesheet" href="css/juego.css">
 </head>
 <body class="game">
   <script>const FACTIONS = {}; const KEYWORDS = {}; window.UNIVERSAL_EQUIPMENT = [];</script>
@@ -75,6 +76,7 @@
   <script src="js/data/xv26-sigilo.js"></script>
   <script src="js/data/operativos-inquisitoriales.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/puntos.js"></script>
   <script src="js/comandos.js"></script>
   <script src="js/usuarios.js"></script>
   <script src="js/config.js"></script>
@@ -90,8 +92,8 @@
       <div class="g-title" id="g-title"></div>
       <span class="g-net-slot"></span>
       <button class="icon-btn" id="btn-undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><i class="ti ti-arrow-back-up"></i></button>
-      <button class="icon-btn" id="btn-view" title="Vista reducida: solo turno, puntuación y puntos de mando (V)"><i class="ti ti-layout-list"></i><span class="hide-sm">Marcador</span></button>
-      <button class="icon-btn" id="btn-end" title="Fin de partida: recuento total (E)"><i class="ti ti-flag"></i><span class="hide-sm">Fin</span></button>
+      <button class="icon-btn" id="btn-view" title="Vista simple: solo turnos y puntos (V)"><i class="ti ti-layout-list"></i><span class="hide-sm">Marcador</span></button>
+      <button class="icon-btn" id="btn-end" title="Terminar la batalla y contar los puntos (E)"><i class="ti ti-flag"></i><span class="hide-sm">Contar puntos</span></button>
       <button class="icon-btn" id="btn-restart" title="Reiniciar esta partida (R)"><i class="ti ti-refresh"></i><span class="hide-sm">Reiniciar</span></button>
       <button class="icon-btn" id="btn-setup" title="Nueva partida (N)"><i class="ti ti-plus"></i><span class="hide-sm">Nueva</span></button>
       <button class="icon-btn" id="btn-fs" title="Pantalla completa (F)" aria-label="Pantalla completa"><i class="ti ti-maximize"></i></button>
@@ -101,12 +103,16 @@
     <aside class="g-col p1" id="col-0" aria-label="Operativos del jugador 1"></aside>
     <main class="g-center">
       <div class="g-board" id="board"></div>
+      <section class="g-mision" id="mision" aria-label="Misión y marcadores" hidden></section>
       <div class="g-bar" id="bar"></div>
     </main>
     <aside class="g-col p2" id="col-1" aria-label="Operativos del jugador 2"></aside>
   </div>
 
-  <!-- Vista reducida (móvil): turno, puntuación por turno y puntos de mando -->
+  <!-- Ficha o sección ampliada al pasar el ratón -->
+  <div id="peek"></div>
+
+  <!-- Vistas para móvil: simple (turnos y puntos) y detalle (puntos por turno y PM) -->
   <div class="g-compact" id="compact" hidden></div>
 
   <!-- Preparación -->
@@ -115,6 +121,7 @@
       <a class="btn-back" href="index.html"><i class="ti ti-arrow-left"></i></a>
       <h2>Preparar partida</h2>
       <span class="g-net-slot"></span>
+      <a class="icon-btn" href="calculadora.html" title="Contar los puntos de una partida que no llevaste con la app"><i class="ti ti-calculator"></i><span class="hide-sm">Calculadora</span></a>
       <button class="icon-btn" id="btn-mode" title="Cambiar entre la preparación guiada y el panel rápido"></button>
       <button class="icon-btn" id="btn-close-setup" title="Volver a la partida (Esc)"><i class="ti ti-x"></i> Volver</button>
     </div>
@@ -145,7 +152,7 @@
     <h3>Gira el dispositivo</h3>
     <p>El modo de juego está pensado para verse en horizontal: operativos a los lados y el terreno en el centro.</p>
     <button class="icon-btn accent" id="rot-fs"><i class="ti ti-maximize"></i> Pantalla completa</button>
-    <button class="icon-btn" id="rot-compact"><i class="ti ti-layout-list"></i> Usar vista reducida</button>
+    <button class="icon-btn" id="rot-compact"><i class="ti ti-layout-list"></i> Solo turnos y puntos</button>
     <button class="link-btn" id="rot-continue" style="background:none;border:none;color:var(--text-3);font-family:var(--font-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Continuar en vertical</button>
   </div>
 

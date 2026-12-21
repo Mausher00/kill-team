@@ -1,4 +1,4 @@
-/* Tabler Icons 3.48.0 (MIT) — subconjunto generado por herramientas/iconos/subset.py (196 iconos) */
+/* Tabler Icons 3.48.0 (MIT) — subconjunto generado por herramientas/iconos/subset.py (200 iconos) */
 @font-face { font-family: "tabler-icons"; font-style: normal; font-weight: 400; font-display: block;
   src: url("../recursos/iconos/tabler-icons.woff2") format("woff2"); }
 .ti { font-family: "tabler-icons" !important; speak: none; font-style: normal; font-weight: normal; font-variant: normal;
@@ -11,6 +11,7 @@
 .ti-arrow-left:before { content: "\ea19"; }
 .ti-arrow-right:before { content: "\ea1f"; }
 .ti-arrow-up:before { content: "\ea25"; }
+.ti-arrows-maximize:before { content: "\ea28"; }
 .ti-arrows-minimize:before { content: "\ea29"; }
 .ti-arrows-move:before { content: "\f22f"; }
 .ti-arrows-shuffle:before { content: "\f000"; }
@@ -28,6 +29,7 @@
 .ti-broadcast:before { content: "\f1e9"; }
 .ti-broadcast-off:before { content: "\f1e8"; }
 .ti-building-castle:before { content: "\ed88"; }
+.ti-calculator:before { content: "\eb80"; }
 .ti-calendar-event:before { content: "\ea52"; }
 .ti-calendar-month:before { content: "\fd2f"; }
 .ti-calendar-plus:before { content: "\ebba"; }
@@ -64,6 +66,7 @@
 .ti-disabled:before { content: "\ea8f"; }
 .ti-dots-vertical:before { content: "\ea94"; }
 .ti-download:before { content: "\ea96"; }
+.ti-ease-out:before { content: "\f575"; }
 .ti-edit:before { content: "\ea98"; }
 .ti-eraser:before { content: "\eb8b"; }
 .ti-external-link:before { content: "\ea99"; }
@@ -100,7 +103,6 @@
 .ti-json:before { content: "\f7b2"; }
 .ti-key:before { content: "\eac7"; }
 .ti-keyboard:before { content: "\ebd6"; }
-.ti-layout-board-split:before { content: "\ef94"; }
 .ti-layout-columns:before { content: "\ead4"; }
 .ti-layout-dashboard:before { content: "\f02c"; }
 .ti-layout-list:before { content: "\ec14"; }
@@ -124,7 +126,9 @@
 .ti-message:before { content: "\eaef"; }
 .ti-messages:before { content: "\eb6c"; }
 .ti-military-rank:before { content: "\efcf"; }
+.ti-minus:before { content: "\eaf2"; }
 .ti-mood-empty:before { content: "\eeb5"; }
+.ti-mouse:before { content: "\eaf9"; }
 .ti-note:before { content: "\eb6d"; }
 .ti-notebook:before { content: "\eb96"; }
 .ti-number:before { content: "\f1fe"; }

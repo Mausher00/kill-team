@@ -317,6 +317,7 @@ function paletteSource() {
   const out = [];
   out.push({ group: 'Ir a', icon: 'hammer', title: 'Constructor de comando', sub: 'Montar y guardar un comando', tag: 'página', suggest: true, boost: 2, run: () => location.href = 'builder.html' });
   out.push({ group: 'Ir a', icon: 'swords', title: 'Partida', sub: 'Modo de juego: operativos, mapa, PM y PV', tag: 'página', suggest: true, boost: 2, run: () => location.href = 'partida.html' });
+  out.push({ group: 'Ir a', icon: 'calculator', title: 'Calculadora de puntos', sub: 'Recuento final: crítica, táctica, eliminación y principal', tag: 'página', suggest: true, run: () => location.href = 'calculadora.html' });
   out.push({ group: 'Ir a', icon: 'history', title: 'Historial de partidas', sub: 'Resultados y estadísticas', tag: 'página', run: () => location.href = 'historial.html' });
   out.push({ group: 'Ir a', icon: 'trophy', title: 'Ligas y torneos', sub: 'Clasificación y enfrentamientos entre jugadores', tag: 'página', run: () => location.href = 'liga.html' });
   out.push({ group: 'Ir a', icon: 'world', title: 'Comunidad', sub: 'Cuenta, grupos, buscar jugadores e invitaciones', tag: 'página', run: () => location.href = 'comunidad.html' });

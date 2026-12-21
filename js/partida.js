@@ -84,7 +84,7 @@ function undo() {
   S = applyOps(S, inv);
   save(); render(); syncUndo();
   Net.ops('S', inv);
-  KT.toast('Deshecho', { ms: 1200 });
+  if (viewNow() !== 'simple') KT.toast('Deshecho', { ms: 1200 });
 }
 function syncUndo() { const b = $('#btn-undo'); if (b) b.disabled = !hist.length; }
 
@@ -116,16 +116,18 @@ function eqOptions(f) {
 // Grado de eliminación de i: según los agentes de su rival incapacitados
 function killInfo(i) {
   const E = S.players[1 - i];
-  const start = E.ops.length, dead = E.ops.filter(o => o.w <= 0 || o.ko).length;
-  const row = OPS.kill.tabla[Math.max(5, Math.min(14, start))];
+  // vistas: bajas marcadas en las fichas · score.bajas: las apuntadas a mano (vista simple, calculadora)
+  const start = E.ops.length, vistas = E.ops.filter(o => o.w <= 0 || o.ko).length;
+  const dead = KT.puntos.clamp(vistas + (S.players[i].score.bajas || 0), 0, start);
+  const row = KT.puntos.fila(start, S.mazo);
   const base = row.filter(t => dead >= t).length;
   const adj = S.players[i].score.killAdj || 0;
   const grade = Math.max(0, Math.min(5, base + adj));
-  return { start, dead, row, base, adj, grade, next: base < 5 ? row[base] : null };
+  return { start, dead, vistas, row, base, adj, grade, next: base < 5 ? row[base] : null };
 }
 // Puntuación por punto de inflexión: score.tp.{crit,tac}[pi-1] y score.killAt[pi-1] (grado acumulado al cerrar el PI)
 const zero4 = () => [0, 0, 0, 0];
-const newScore = () => ({ crit: 0, tac: 0, killAdj: 0, tp: { crit: zero4(), tac: zero4() }, killAt: [null, null, null, null] });
+const newScore = () => ({ crit: 0, tac: 0, killAdj: 0, bajas: 0, tp: { crit: zero4(), tac: zero4() }, killAt: [null, null, null, null] });
 function ensureScore(P, tp = 1) {
   const sc = P.score || (P.score = newScore());
   if (!sc.tp) { sc.tp = { crit: zero4(), tac: zero4() }; sc.tp.crit[tp - 1] = sc.crit || 0; sc.tp.tac[tp - 1] = sc.tac || 0; }
@@ -149,6 +151,27 @@ function addScore(i, op, v, tp = S.tp) {
   commit(() => { P.score.tp[op][tp - 1] = cell; P.score[op] = tot; }, { only: 'bar' });
   return true;
 }
+// Bajas causadas por i, apuntadas a mano: se guarda solo la diferencia con las fichas
+function setKills(i, n) {
+  const k = killInfo(i); n = KT.puntos.clamp(n, 0, k.start);
+  if (n === k.dead) return false;
+  commit(() => { S.players[i].score.bajas = n - k.vistas; });
+  gradeNotice(i, k.grade);
+  return true;
+}
+function gradeNotice(i, g0) { const g = killInfo(i).grade; if (g > g0) { buzz(30); if (viewNow() !== 'simple') KT.toast(`${esc(pname(i))}: grado de eliminación ${g} (+1 PV)`, { type: 'ok' }); } }
+// Total de una operación corregido de golpe (calculadora): la diferencia va al último PI jugado
+function setOpTotal(i, op, n) {
+  const P = S.players[i], last = Math.min(S.tp, MAX_TP) - 1;
+  commit(() => {
+    const t = P.score.tp[op]; let d = n - P.score[op];
+    if (d > 0) t[last] += d;
+    else for (let k = MAX_TP - 1; k >= 0 && d < 0; k--) { const q = Math.min(t[k], -d); t[k] -= q; d += q; }
+    P.score[op] = n;
+  });
+}
+// Agentes de i que han caído (para el historial y el directo)
+const lostOf = i => KT.puntos.clamp(S.players[i].ops.filter(o => o.w <= 0).length + (S.players[1 - i].score.bajas || 0), 0, S.players[i].ops.length);
 function scoreOf(i) {
   const P = S.players[i], k = killInfo(i), ko = killInfo(1 - i);
   const bonus = S.ended && k.grade > ko.grade ? 1 : 0;
@@ -167,7 +190,7 @@ function liveSnap() {
     players: S.players.map((P, i) => ({
       name: pname(i), faction: P.factionId, title: P.title || '', cp: P.cp ?? 0, total: sc[i].total,
       vp: { crit: sc[i].crit, kill: sc[i].kill, tac: sc[i].tac, prim: sc[i].prim }, tp: tpTotals(i),
-      ops: P.ops.length, lost: P.ops.filter(o => o.w <= 0).length,
+      ops: P.ops.length, lost: lostOf(i),
     })),
   };
 }
@@ -184,7 +207,7 @@ function saveHistory() {
       name: P.name || 'Jugador ' + (i + 1), faction: P.factionId, title: P.title, tacOp: P.tac, primOp: P.prim,
       vp: { crit: sc[i].crit, kill: sc[i].kill, tac: sc[i].tac, prim: sc[i].prim }, total: sc[i].total,
       tp: { crit: [...P.score.tp.crit], tac: [...P.score.tp.tac], kill: killByTp(i) },
-      ops: P.ops.length, lost: P.ops.filter(o => o.w <= 0).length,
+      ops: P.ops.length, lost: lostOf(i),
       roster: P.src?.kind === 'roster' ? P.src.id : null,
       list: P.ops.map(o => ({ id: o.opId, n: o.label || opData(P, o)?.name || o.opId, ko: o.w <= 0 })),   // para la campaña
     })),
@@ -323,26 +346,38 @@ const objName = (o, side) => { const w = ownerOf(o.x, o.y, side); return w === '
 // ── Render ───────────────────────────────────────────────────
 // En la preparación se puede usar el móvil en vertical (la partida, en horizontal)
 const syncBody = () => document.body.classList.toggle('setup-open', $('#setup').classList.contains('on'));
-// Vista: 'auto' (reducida en pantallas pequeñas), 'full' o 'compact' — solo este dispositivo
+// Vista: 'auto' (simple en pantallas pequeñas, completa en grandes), 'simple', 'compact' (detalle) o 'full' — solo este dispositivo
 const mqSmall = matchMedia('(max-width: 820px), (max-height: 520px)');
 let VIEW = KT.store.get('partida.vista', 'auto') || 'auto';
-const isCompact = () => VIEW === 'compact' || (VIEW === 'auto' && mqSmall.matches);
-function toggleView() {
-  const to = !isCompact();
-  VIEW = to === mqSmall.matches ? 'auto' : to ? 'compact' : 'full';
+const viewNow = () => VIEW === 'auto' ? (mqSmall.matches ? 'simple' : 'full') : VIEW;
+const isCompact = () => viewNow() !== 'full';
+function setView(v) {
+  VIEW = v === (mqSmall.matches ? 'simple' : 'full') ? 'auto' : v;
   KT.store.set('partida.vista', VIEW);
-  hideTip(); render();
+  hideTip(); hidePeek(); KT.vt(() => render());
 }
+const toggleView = () => setView(isCompact() ? 'full' : 'simple');
+// Al redibujar se conserva el foco del teclado en el mismo control
+function keepFocus(root, fn) {
+  const a = document.activeElement, sig = a && a !== document.body && root.contains(a) ? JSON.stringify(a.dataset) : null, tag = a?.tagName;
+  fn();
+  if (sig && sig !== '{}') [...root.querySelectorAll(tag)].find(x => JSON.stringify(x.dataset) === sig)?.focus({ preventScroll: true });
+}
+let LAST = {};                                    // último punto de inflexión pintado (para anunciar el cambio)
 function render(only) {
   const C = $('#compact');
   if (!S || !S.started) { $('#app').hidden = true; C.hidden = true; document.body.classList.remove('compact'); openSetup(); return; }
   S.players.forEach(P => ensureScore(P, S.tp));
-  const compact = isCompact();
+  const view = viewNow(), compact = view !== 'full';
   document.body.classList.toggle('compact', compact);
+  document.body.classList.toggle('simple', view === 'simple');
+  document.body.classList.toggle('map-min', MAPMIN && !compact);
+  if (LAST.gid === S.gid && S.tp > LAST.tp && !S.ended) tpBanner(S.tp);
+  LAST = { gid: S.gid, tp: S.tp };
   C.hidden = !compact; $('#app').hidden = compact;
   $('#btn-end').classList.toggle('accent', !!S.ended);
   actNotice(nextToAct());
-  if (compact) { $('#bar').innerHTML = ''; renderCompact(); if (sheet) renderSheet(); return; }
+  if (compact) { hidePeek(); $('#bar').innerHTML = ''; keepFocus(C, view === 'simple' ? renderSimple : renderCompact); if (sheet) renderSheet(); KT.puntos.animaNums(); return; }
   if (!only || only === 'top') renderTop();
   if (!only || only === 0 || only === 'cols') renderCol(0);
   if (!only || only === 1 || only === 'cols') renderCol(1);
@@ -351,7 +386,10 @@ function render(only) {
   // la barra y la hoja dependen de casi todo (bajas → grado de eliminación)
   renderBar();
   if (only === 0 || only === 1) renderCol(1 - only);
+  renderMision();
   if (sheet) renderSheet();
+  refreshPeek();
+  KT.puntos.animaNums();
 }
 
 function renderTop() {
@@ -393,10 +431,10 @@ function renderCol(i) {
       <div class="g-pcount ${myTurn ? 'turn' : ''}" title="Por activar / en pie / total">${myTurn ? '<em>Activa</em>' : ''}<b>${ready}</b> por activar<br>${alive.length}/${P.ops.length} en pie</div>
     </div>
     <div class="g-mis">
-      <button class="g-mchip ${t ? (P.tacShown ? 'shown' : 'secret') : 'todo'}" data-sheet="tac" data-p="${i}" title="Operación táctica"><i class="ti ti-${t && !P.tacShown ? 'lock' : 'target-arrow'}"></i><span>Táctica</span><b>${esc(tacTxt)}</b></button>
+      <button class="g-mchip ${t ? (P.tacShown ? 'shown' : 'secret') : 'todo'}" ${P.tacShown ? 'data-peek-s="tac"' : ''} data-sheet="tac" data-p="${i}" title="Operación táctica"><i class="ti ti-${t && !P.tacShown ? 'lock' : 'target-arrow'}"></i><span>Táctica</span><b>${esc(tacTxt)}</b></button>
       <button class="g-mchip ${P.prim ? 'secret' : 'todo'}" data-sheet="score" data-p="${i}" title="Operación principal y puntuación"><i class="ti ti-${P.prim && !S.ended ? 'lock' : 'star'}"></i><span>Principal</span><b>${esc(primTxt)}</b></button>
-      <button class="g-mchip kill" data-sheet="score" data-p="${i}" title="Grado de eliminación: ${k.dead} de ${k.start} enemigos incapacitados"><i class="ti ti-skull"></i><span>Elim.</span><b>${k.grade}<small>/5</small></b></button>
-      <button class="g-mchip ploy" data-sheet="ploys" data-p="${i}" title="Ardides estratégicos y de tiroteo"><i class="ti ti-cards"></i><span>Ardides</span>${nPloys ? `<b>${nPloys}<small> este PI</small></b>` : ''}</button>
+      <button class="g-mchip kill" data-peek-s="kill" data-sheet="score" data-p="${i}" title="Grado de eliminación: ${k.dead} de ${k.start} enemigos incapacitados"><i class="ti ti-skull"></i><span>Elim.</span><b>${k.grade}<small>/5</small></b></button>
+      <button class="g-mchip ploy" data-peek-s="ploys" data-sheet="ploys" data-p="${i}" title="Ardides estratégicos y de tiroteo"><i class="ti ti-cards"></i><span>Ardides</span>${nPloys ? `<b>${nPloys}<small> este PI</small></b>` : ''}</button>
     </div>
     <div class="g-extras">${extras}<div class="g-cards" aria-label="Cartas de iniciativa">${cards}</div></div>
     <div class="g-list">${P.ops.map(o => opCard(i, P, o)).join('')}</div>`;
@@ -416,7 +454,7 @@ function opCard(i, P, o) {
   const rules = w => w.r.map(r => `<button class="g-rule" data-rule="${esc(r)}">${esc(r)}</button>`).join('');
   return `
   <div class="${cls}" data-p="${i}" data-u="${o.uid}">
-    <div class="g-op-hd" data-act="open" style="background-image:url('${od.img}')" title="Ver armas y habilidades">
+    <div class="g-op-hd" data-act="open" role="button" tabindex="0" aria-expanded="${OPEN.has(i + ':' + o.uid)}" style="background-image:url('${od.img}')" title="Ver armas y habilidades">
       <div class="g-op-nm"><div class="g-op-type">${esc(od.type)}</div><div class="g-op-name">${esc(name)}</div></div>
       <div class="g-op-w">${Math.max(0, o.w)}<small>/${max}</small></div>
     </div>
@@ -447,6 +485,7 @@ function renderBoard() {
   const z = zoneOf(S.zone);
   const tools = `
     <div class="g-btools">
+      <button class="g-bt" data-mapmin title="${MAPMIN ? 'Mapa grande (P)' : 'Minimizar el mapa y dejar más sitio a los operativos (P)'}" aria-label="${MAPMIN ? 'Mapa grande' : 'Minimizar el mapa'}"><i class="ti ti-${MAPMIN ? 'arrows-maximize' : 'arrows-minimize'}"></i><span>${MAPMIN ? 'Agrandar' : 'Minimizar'}</span></button>
       <button class="g-bt" data-sheet="seq" title="Secuencia de juego y cartas de iniciativa (S)"><i class="ti ti-list-numbers"></i><span>Secuencia</span></button>
       ${z?.claves?.length ? `<button class="g-bt" data-sheet="keys" title="Leyenda del terreno"><i class="ti ti-building-castle"></i><span>Terreno</span></button>` : ''}
       ${g ? `<button class="g-bt ${pop?.add ? 'on' : ''}" data-addobj title="Añadir un marcador de objetivo (toca después en el mapa)"><i class="ti ti-map-pin-plus"></i></button>
@@ -455,7 +494,7 @@ function renderBoard() {
   const tags = `
     <div class="g-board-tags">
       ${z ? `<span>${esc(z.name)}${g ? ' · ' + esc(g.m.label) : ''}</span>` : ''}
-      <button class="g-crit ${c ? '' : 'todo'}" data-sheet="crit" title="Operación crítica (C)">${c ? `<b>${c.n}</b>${esc(c.name)}` : '<i class="ti ti-plus"></i> Op. crítica'}</button>
+      <button class="g-crit ${c ? '' : 'todo'}" data-peek-s="crit" data-sheet="crit" title="Operación crítica (C)">${c ? `<b>${c.n}</b>${esc(c.name)}` : '<i class="ti ti-plus"></i> Op. crítica'}</button>
     </div>`;
   $('#board').innerHTML = (g
     ? `<div class="g-mapbox" id="mapbox"><img src="${g.m.img}" alt="Mapa ${esc(g.m.label)} de ${esc(g.z.name)}" id="board-img" class="${g.rot ? 'flip' : ''}" onerror="this.outerHTML='<div class=g-empty><i class=\\'ti ti-photo-off\\'></i>No se encuentra la imagen<br>${g.m.img}</div>'">
@@ -514,6 +553,7 @@ function renderObjs() {
     return `<button class="g-obj ${ctrl} ${o.inert && S.crit === 9 ? 'inert' : ''} ${pop?.k === k ? 'on' : ''}" data-obj="${k}" style="left:${x}%;top:${y}%" title="${esc(objName(o, g.side))}">
       <span class="tag">${w === 'c' ? 'C' : 'J' + (w + 1)}</span><span class="bds">${objBadges(o)}</span></button>`;
   }).join('') + (pop && pop.k != null && S.obj[pop.k] ? objPop(pop.k, tr) : '');
+  renderMision();
 }
 
 function objPop(k, tr) {
@@ -615,9 +655,9 @@ function renderBar() {
   const vp = i => {
     const s = scoreOf(i);
     return `
-    <button class="g-cell vp p${i + 1}" data-sheet="score" data-p="${i}" title="Puntuación por operación">
+    <button class="g-cell vp p${i + 1}" data-peek-s="vp" data-sheet="score" data-p="${i}" title="Puntuación por operación">
       <div class="lbl"><b>J${i + 1}</b> · <span class="l">Puntos de victoria</span><span class="s">PV</span></div>
-      <div class="val" id="v-vp-${i}">${s.total}</div>
+      <div class="val" id="v-vp-${i}"><span data-num="vp-${i}">${s.total}</span></div>
       <div class="brk"><span title="Op. crítica">C<b>${s.crit}</b></span><span title="Op. de eliminación">E<b>${s.kill}</b></span><span title="Op. táctica">T<b>${s.tac}</b></span>${s.prim ? `<span title="Op. principal">P<b>${s.prim}</b></span>` : ''}${S.ended ? '' : `<span class="now" title="Puntos ganados en este punto de inflexión">PI${S.tp}<b>+${tpTotals(i)[S.tp - 1]}</b></span>`}</div>
     </button>`;
   };
@@ -641,7 +681,7 @@ function renderBar() {
 }
 
 // ── Opciones de la partida (solo este dispositivo) ───────────
-const OPT = Object.assign({ cierre: false, activ: false }, KT.store.get('partida.opciones', {}) || {});
+const OPT = Object.assign({ cierre: false, activ: false, hover: true, vibra: true, pm: false, cara: false }, KT.store.get('partida.opciones', {}) || {});
 const setOpt = (k, v) => { OPT[k] = v; KT.store.set('partida.opciones', OPT); render(); };
 function optBody() {
   const sw = (k, t, d) => `<label class="g-opt-sw"><input type="checkbox" data-opt="${k}" ${OPT[k] ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
@@ -649,9 +689,13 @@ function optBody() {
     <h4>Ayudas opcionales</h4>
     ${sw('cierre', 'Cierre guiado de turno', 'Al pasar de punto de inflexión se abre un resumen con los marcadores que controla cada jugador y la regla de puntuación, para apuntar los PV del turno.')}
     ${sw('activ', 'Contador de activaciones', 'Indica a quién le toca activar y avisa cuando un jugador se queda sin operativos listos.')}
+    ${canHover.matches ? sw('hover', 'Ampliar al pasar el ratón', 'Las fichas, la puntuación, los ardides y el mapa minimizado se amplían al poner el ratón encima.') : sw('vibra', 'Vibrar al puntuar', 'Un toque corto confirma cada punto sin mirar la pantalla.')}
     <h4>Vista</h4>
-    <div class="g-row"><button class="icon-btn" data-optact="view"><i class="ti ti-${isCompact() ? 'layout-board-split' : 'layout-list'}"></i> ${isCompact() ? 'Vista completa' : 'Vista reducida (marcador)'}</button>
-      <button class="icon-btn" data-optact="fs"><i class="ti ti-maximize"></i> Pantalla completa</button></div>
+    ${viewSeg()}
+    <p class="g-hint"><b>Simple</b>: solo turnos y puntos. <b>Detalle</b>: puntos por turno y puntos de mando. <b>Mesa</b>: operativos y mapa.</p>
+    ${sw('pm', 'Puntos de mando en la vista simple', 'Añade un contador de PM a cada jugador.')}
+    ${sw('cara', 'Cara a cara', 'En vertical, gira la mitad de arriba para que la lea quien está al otro lado de la mesa.')}
+    <div class="g-row"><button class="icon-btn" data-optact="fs"><i class="ti ti-maximize"></i> Pantalla completa</button></div>
     ${window.KT?.directo ? KT.directo.optHtml() : ''}
     <h4>Partida</h4>
     <div class="g-row"><button class="icon-btn" data-optact="restart"><i class="ti ti-refresh"></i> Reiniciar</button><button class="icon-btn" data-optact="new"><i class="ti ti-plus"></i> Nueva partida</button>
@@ -733,13 +777,14 @@ function tpGrid(i) {
 }
 // Clics de la rejilla (vale en la vista reducida, la hoja de puntuación y el fin de partida)
 function onScoreClick(e) {
-  const t = e.target.closest('[data-ctp], [data-tps], [data-endprim], [data-endadj], [data-endact], [data-closeact], [data-optact], [data-opt]');
+  const t = e.target.closest('[data-ctp], [data-tps], [data-endprim], [data-endadj], [data-endact], [data-closeact], [data-optact], [data-opt], [data-view]');
   if (!t || !S) return;
   const d = t.dataset;
+  if (d.view) { closeSheet(); setView(d.view); return; }
   if (d.opt) { setOpt(d.opt, t.checked); return; }
   if (d.optact) {
     closeSheet();
-    ({ view: toggleView, fs: toggleFS, restart: askRestart, new: newGame, end: () => endGame(), help: showHelp })[d.optact]?.();
+    ({ fs: toggleFS, restart: askRestart, new: newGame, end: () => endGame(), help: showHelp })[d.optact]?.();
     return;
   }
   if (d.closeact) {
@@ -748,6 +793,7 @@ function onScoreClick(e) {
     if (d.closeact === 'go') setTP(S.tp + 1, true);
     return;
   }
+  if (d.ctp && +d.ctp > S.tp) return;
   if (d.ctp) { CTP = +d.ctp === S.tp ? null : +d.ctp; render('bar'); }
   else if (d.tps) { if (addScore(+d.p, d.tps, +d.v, selTp())) KT.bump(t.parentNode.querySelector('b')); }
   else if (d.endprim) commit(() => { const P = S.players[+d.p]; P.prim = P.prim === d.endprim ? null : d.endprim; });
@@ -774,22 +820,14 @@ function renderCompact() {
       <div class="gc-ph">
         <button class="gc-team" data-sheet="team" data-p="${i}" title="Ver el comando"><img src="${f.img}" alt="" onerror="this.style.visibility='hidden'">
           <span><b>${esc(pname(i))}${isDual() && S.dual && SEAT === i ? ' <small class="g-you">tú</small>' : ''}</b><small>${esc(f.name)}</small></span></button>
-        <button class="gc-vp" data-sheet="score" data-p="${i}" title="Puntos de victoria: ver detalle"><b id="v-vp-${i}">${s[i].total}</b><small>PV</small></button>
+        <button class="gc-vp" data-sheet="score" data-p="${i}" title="Puntos de victoria: ver detalle"><b id="v-vp-${i}" data-num="vp-${i}">${s[i].total}</b><small>PV</small></button>
       </div>
       <div class="gc-cp"><span>Puntos de mando</span><button class="pm" data-bar="cp" data-p="${i}" data-v="-1" aria-label="Restar PM">−</button><b id="v-cp-${i}">${P.cp}</b><button class="pm" data-bar="cp" data-p="${i}" data-v="1" aria-label="Sumar PM">+</button></div>
       ${tpGrid(i)}
     </section>`;
   };
   $('#compact').innerHTML = `
-    <header class="gc-top">
-      <a class="btn-back" href="index.html" title="Volver a la app" aria-label="Volver a la app"><i class="ti ti-arrow-left"></i></a>
-      <span class="g-net-slot"></span>
-      <span style="flex:1"></span>
-      <button class="icon-btn" data-c="undo" title="Deshacer" aria-label="Deshacer" ${hist.length ? '' : 'disabled'}><i class="ti ti-arrow-back-up"></i></button>
-      <button class="icon-btn" data-sheet="seq" title="Secuencia de juego" aria-label="Secuencia de juego"><i class="ti ti-list-numbers"></i></button>
-      <button class="icon-btn" data-c="view" title="Vista completa: operativos y mapa"><i class="ti ti-layout-board-split"></i><span>Completa</span></button>
-      <button class="icon-btn" data-c="menu" title="Reiniciar o nueva partida" aria-label="Más opciones"><i class="ti ti-dots-vertical"></i></button>
-    </header>
+    ${compactTop()}
     <section class="gc-tp ${S.ended ? 'end' : ''}">
       <div class="lbl">${S.ended ? 'Fin de la batalla' : `Punto de inflexión <b>${S.tp}</b> de ${MAX_TP}`}</div>
       <div class="g-tp-row">
@@ -808,13 +846,88 @@ function renderCompact() {
   renderNet();
 }
 function onCompactClick(e) {
+  const q = e.target.closest('[data-s]');
+  if (q) {
+    const i = +q.dataset.p, v = +q.dataset.v, op = q.dataset.s;
+    const ok = op === 'kill' ? setKills(i, killInfo(i).dead + v) : addScore(i, op, v, selTp());
+    if (ok) { buzz(v > 0 ? 10 : 5); fxTap(i, op, v); }
+    return;
+  }
   const c = e.target.closest('[data-c]');
   if (!c) { onBarClick(e); return; }
   const a = c.dataset.c;
   if (a === 'undo') undo();
-  else if (a === 'view') toggleView();
+  else if (a === 'next') { buzz(18); CTP = null; setTP(S.tp + 1); }
+  else if (a === 'prev') { CTP = null; setTP(S.tp - 1); }
+  else if (a === 'back') { CTP = null; render('bar'); }
   else if (a === 'end') endGame();
   else if (a === 'menu') openSheet('opt');
+}
+
+// Cabecera común de las vistas simple y detalle
+const VIEWS = [['simple', 'Simple'], ['compact', 'Detalle'], ['full', 'Mesa']];
+const viewSeg = () => `<div class="g-vseg" role="group" aria-label="Vista">${VIEWS.map(([v, l]) => `<button class="${viewNow() === v ? 'on' : ''}" data-view="${v}" aria-pressed="${viewNow() === v}">${l}</button>`).join('')}</div>`;
+const compactTop = () => `
+    <header class="gc-top">
+      <a class="btn-back" href="index.html" title="Volver a la app" aria-label="Volver a la app"><i class="ti ti-arrow-left"></i></a>
+      ${viewSeg()}
+      <span class="g-net-slot"></span>
+      <button class="icon-btn" data-c="undo" title="Deshacer" aria-label="Deshacer" ${hist.length ? '' : 'disabled'}><i class="ti ti-arrow-back-up"></i></button>
+      <button class="icon-btn" data-c="menu" title="Opciones, reiniciar o nueva partida" aria-label="Opciones"><i class="ti ti-dots-vertical"></i></button>
+    </header>`;
+
+// ── Vista simple: solo turnos y puntos ───────────────────────
+// Tocar una casilla suma 1 en el punto de inflexión en juego; la pista de turnos deja corregir los anteriores.
+function renderSimple() {
+  const s = [scoreOf(0), scoreOf(1)], sel = selTp(), past = sel !== S.tp, tt = [tpTotals(0), tpTotals(1)];
+  const lead = s[0].total === s[1].total ? null : s[0].total > s[1].total ? 0 : 1;
+  const tile = (i, op, name) => {
+    const P = S.players[i], kill = op === 'kill', k = s[i].k, now = kill ? 0 : P.score.tp[op][sel - 1];
+    const val = kill ? k.dead : P.score[op], max = kill ? k.dead >= k.start : P.score[op] >= 6, off = kill && past;
+    const sub = kill ? k.grade + s[i].bonus ? `+${k.grade + s[i].bonus} PV` : `+1 PV con ${k.next}` : now ? `+${now} en PI ${sel}` : max ? 'máximo' : `de 6`;
+    const pips = kill ? k.row.map((_, n) => n < k.grade) : Array.from({ length: 6 }, (_, n) => n < P.score[op]);
+    return `<div class="gs-tile k-${op}" id="gs-${op}-${i}">
+        <button class="plus" data-s="${op}" data-p="${i}" data-v="1" ${max || off ? 'disabled' : ''} title="${kill && k.next != null ? `Siguiente punto con ${k.next} bajas` : ''}" aria-label="Sumar 1 a ${name} de ${esc(pname(i))}. Ahora ${val}">
+          <span class="n">${name}</span><b data-num="s-${op}-${i}">${val}</b><span class="d ${now ? 'has' : ''}">${sub}</span>
+          <span class="pips">${pips.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span></button>
+        <button class="minus" data-s="${op}" data-p="${i}" data-v="-1" ${off || (kill ? !k.dead : !now) ? 'disabled' : ''} aria-label="Quitar 1 a ${name} de ${esc(pname(i))}">−</button>
+      </div>`;
+  };
+  const panel = i => {
+    const P = S.players[i], f = FACTIONS[P.factionId];
+    return `
+    <section class="gs-p p${i + 1} ${lead === i ? 'lead' : ''}">
+      <img class="gs-mark" src="${f.img}" alt="" onerror="this.remove()">
+      <div class="gs-hd">
+        <div class="gs-n"><b>${esc(pname(i))}</b><small>${esc(f.name)}</small></div>
+        ${OPT.pm ? `<div class="gs-pm"><button data-bar="cp" data-p="${i}" data-v="-1" aria-label="Restar PM">−</button><span><b id="v-cp-${i}">${P.cp}</b><small>PM</small></span><button data-bar="cp" data-p="${i}" data-v="1" aria-label="Sumar PM">+</button></div>` : ''}
+        <button class="gs-total" data-sheet="score" data-p="${i}" aria-label="${s[i].total} puntos de victoria de ${esc(pname(i))}. Ver detalle"><b id="v-vp-${i}" data-num="vp-${i}">${s[i].total}</b><small>PV</small></button>
+      </div>
+      <div class="gs-tiles">${tile(i, 'crit', 'Crítica')}${tile(i, 'tac', 'Táctica')}${tile(i, 'kill', 'Bajas')}</div>
+    </section>`;
+  };
+  const track = [1, 2, 3, 4].map(n => {
+    const c = S.ended || n < S.tp ? 'done' : n === S.tp ? 'cur' : 'fut';
+    return `<button class="${c} ${n === sel && !S.ended ? 'sel' : ''}" data-ctp="${n}" ${c === 'fut' ? 'disabled' : ''} aria-label="Punto de inflexión ${n}: ${tt[0][n - 1]} a ${tt[1][n - 1]}${n === sel ? ', puntuando este' : ''}"><small>PI ${n}</small><b>${c === 'fut' ? '' : `<span class="p1">${tt[0][n - 1]}</span><i></i><span class="p2">${tt[1][n - 1]}</span>`}</b></button>`;
+  }).join('');
+  const last = S.tp >= MAX_TP;
+  $('#compact').innerHTML = `
+    ${compactTop()}
+    <div class="gs ${OPT.cara ? 'cara' : ''} ${past ? 'past' : ''}">
+      ${panel(0)}
+      <section class="gs-turn">
+        <div class="gs-track" style="--n:${S.ended ? 4 : S.tp}">${track}</div>
+        ${OPT.activ && nextToAct() ? `<div class="g-act">${actLabel(nextToAct())}</div>` : ''}
+        <div class="gs-cta">
+          <button class="gs-prev" data-c="prev" ${S.tp <= 1 || S.ended ? 'disabled' : ''} title="Volver al punto de inflexión anterior" aria-label="Volver al punto de inflexión anterior"><i class="ti ti-chevron-left"></i></button>
+          ${past ? `<button class="gs-next back" data-c="back">Corrigiendo el PI ${sel}<small>toca para volver al PI ${S.tp}</small></button>`
+            : S.ended ? '<button class="gs-next" data-c="end"><i class="ti ti-calculator"></i> Ver el recuento final</button>'
+            : `<button class="gs-next" data-c="next">${last ? '<i class="ti ti-flag"></i> Terminar y contar puntos' : `Pasar al PI ${S.tp + 1} <i class="ti ti-chevron-right"></i>`}</button>`}
+        </div>
+      </section>
+      ${panel(1)}
+    </div>`;
+  renderNet();
 }
 
 // ── Fin de partida ───────────────────────────────────────────
@@ -822,7 +935,7 @@ function onCompactClick(e) {
 function endGame(force) {
   if (!S?.started) return;
   if (S.ended) { openSheet('end'); return; }
-  const go = () => { CTP = null; commit(() => { S.ended = true; }); saveHistory(); openSheet('end'); };
+  const go = () => { CTP = null; commit(() => { S.ended = true; }); saveHistory(); openSheet('end'); buzz([20, 60, 40]); celebrate(); };
   if (force || S.tp >= MAX_TP) { go(); return; }
   const close = KT.modal('Terminar la batalla', `
     <div class="g-resume">
@@ -854,28 +967,17 @@ async function shareResult() {
     else { await navigator.clipboard.writeText(text); KT.toast('Resultado copiado al portapapeles', { type: 'ok' }); }
   } catch (e) { if (e?.name !== 'AbortError') { try { await navigator.clipboard.writeText(text); KT.toast('Resultado copiado', { type: 'ok' }); } catch { KT.toast('No se pudo compartir', { type: 'err' }); } } }
 }
+// Recuento final: la calculadora de puntos.js, rellena con lo apuntado durante la partida
+let DESG = false;                                 // desglose por turno desplegado (local)
 function endBody() {
-  const s = [scoreOf(0), scoreOf(1)];
-  const win = s[0].total === s[1].total ? null : s[0].total > s[1].total ? 0 : 1;
-  const pl = i => {
-    const P = S.players[i], f = FACTIONS[P.factionId], k = s[i].k;
-    return `
-    <section class="g-end-p p${i + 1} ${win === i ? 'win' : ''}">
-      <header><img src="${f.img}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(pname(i))}</b><small>${esc(f.name)} · ${esc(P.title)}</small></div><div class="tot">${s[i].total}<small>PV</small></div></header>
-      ${tpGrid(i)}
-      <div class="g-end-row"><span>Grado de eliminación <small>${k.dead} de ${k.start} enemigos incapacitados${s[i].bonus ? ' · +1PV por grado mayor que el rival' : ''}</small></span>
-        <div class="g-spm"><button data-endadj data-p="${i}" data-v="-1" aria-label="Bajar grado">−</button><b>${k.grade}</b><button data-endadj data-p="${i}" data-v="1" aria-label="Subir grado">+</button></div></div>
-      <div class="g-end-row col"><span>Operación principal <small>suma la mitad (hacia arriba) de lo puntuado con ella</small></span>
-        <div class="g-pick prim">${['crit', 'kill', 'tac'].map(o => `<button class="${P.prim === o ? 'on' : ''}" data-endprim="${o}" data-p="${i}">${OPN[o].replace('Op. ', '').replace('de ', '')}<small>${s[i][o]} → +${Math.ceil(s[i][o] / 2)}</small></button>`).join('')}</div></div>
-      <div class="g-end-sum"><span>Crítica <b>${s[i].crit}</b></span><i>+</i><span>Eliminación <b>${s[i].kill}</b></span><i>+</i><span>Táctica <b>${s[i].tac}</b></span><i>+</i><span>Principal <b>${s[i].prim}</b></span><i>=</i><span class="t"><b>${s[i].total}</b> PV</span></div>
-    </section>`;
+  const sc = [scoreOf(0), scoreOf(1)];
+  const m = {
+    mazo: S.mazo || '2025', sc: sc.map(s => ({ ...s, grade: s.k.grade })),
+    pl: S.players.map((P, i) => ({ name: pname(i), sub: `${FACTIONS[P.factionId].name} · ${P.title}`, img: FACTIONS[P.factionId].img, crit: P.score.crit, tac: P.score.tac, start: sc[i].k.start, dead: sc[i].k.dead, adj: P.score.killAdj || 0, prim: P.prim })),
+    extra: i => `<details class="kc-det" data-desg ${DESG ? 'open' : ''}><summary>Desglose por punto de inflexión</summary>${tpGrid(i)}</details>`,
   };
-  return `
-    <div class="g-end">
-      <div class="g-end-vs"><span class="p1 ${win === 0 ? 'w' : ''}">${esc(pname(0))}</span><b>${s[0].total}<i>–</i>${s[1].total}</b><span class="p2 ${win === 1 ? 'w' : ''}">${esc(pname(1))}</span></div>
-      ${S.players.some(P => !P.prim) ? '<p class="g-hint warn"><i class="ti ti-alert-triangle"></i> Falta elegir la operación principal de algún jugador: márcala abajo para sumar su bonificación.</p>' : ''}
-      <div class="g-end-cols">${pl(0)}${pl(1)}</div>
-      <p class="g-hint">Corrige aquí cualquier punto: toca un PI para editarlo. El resultado se guarda en el historial y se actualiza con cada cambio.</p>
+  return `${KT.puntos.html(m)}
+      <p class="g-hint">El resultado se guarda en el historial y se actualiza con cada corrección.</p>
       <div class="g-row g-end-acts">
         <button class="icon-btn accent" data-endact="share"><i class="ti ti-share"></i> Compartir resultado</button>
         <a class="icon-btn" href="historial.html"><i class="ti ti-history"></i> Historial</a>
@@ -883,8 +985,23 @@ function endBody() {
         <button class="icon-btn" data-endact="reopen" title="Volver a la batalla para seguir jugando"><i class="ti ti-arrow-back-up"></i> Reabrir</button>
         <button class="icon-btn" data-endact="rematch" title="Mismos comandos y misión, todo a cero"><i class="ti ti-refresh"></i> Revancha</button>
         <button class="icon-btn" data-endact="new"><i class="ti ti-plus"></i> Nueva partida</button>
-      </div>
-    </div>`;
+      </div>`;
+}
+function onCalcClick(e) {
+  const t = e.target.closest('#sheet [data-calc]'); if (!t || !S) return;
+  const { calc: f, v } = t.dataset, i = +t.dataset.p;
+  buzz(8);
+  if (f === 'crit' || f === 'tac') setOpTotal(i, f, +v);
+  else if (f === 'dead') setKills(i, +v);
+  else if (f === 'prim') commit(() => { const P = S.players[i]; P.prim = P.prim === v ? null : v; });
+  else if (f === 'adj') commit(() => { S.players[i].score.killAdj = 0; });
+  else if (f === 'mazo') commit(() => { S.mazo = v; });
+}
+// Celebración: solo al terminar, no en cada corrección
+function celebrate() {
+  const a = scoreOf(0).total, b = scoreOf(1).total;
+  if (a === b || S.players.some(P => !P.prim)) return;
+  KT.puntos.ascuas($('#sheet .kc-hero'), a > b ? '#ff7a3d' : '#f0c040');
 }
 
 // ── Comando del jugador: consulta rápida y enlaces ───────────
@@ -978,7 +1095,7 @@ function showTip(anchor, title, cat, text, key, html) {
 function hideTip() { tipEl?.remove(); tipEl = null; }
 
 // ── Hoja de detalles ─────────────────────────────────────────
-function openSheet(kind, i = null) { hideTip(); sheet = { kind, i, peek: false, all: false }; renderSheet(); $('#sheet').classList.add('on'); }
+function openSheet(kind, i = null) { hideTip(); hidePeek(); sheet = { kind, i, peek: false, all: false }; renderSheet(); $('#sheet').classList.add('on'); }
 function closeSheet() { sheet = null; $('#sheet').classList.remove('on'); }
 
 const lines = a => (a || []).map(l => `<p class="${l.startsWith('•') ? 'b' : ''}">${esc(l.replace(/^•\s*/, ''))}</p>`).join('');
@@ -1073,7 +1190,7 @@ function renderSheet() {
       <div class="g-inis">${OPS.iniciativa.map(c => `<div><b>${esc(c.name)}</b><small>${esc(c.sub)}</small><p>${esc(c.txt)}</p></div>`).join('')}</div>
       <h4>Operación de eliminación</h4><p>${esc(OPS.kill.txt)}</p>
       <table class="g-ktab"><tr><th>Enemigos</th>${[1, 2, 3, 4, 5].map(g => `<th>G${g}</th>`).join('')}</tr>
-        ${Object.entries(OPS.kill.tabla).map(([n, r]) => `<tr class="${S.players.some(P => P.ops.length === +n) ? 'on' : ''}"><td>${n}</td>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>
+        ${Object.entries(KT.puntos.tabla(S.mazo)).map(([n, r]) => `<tr class="${S.players.some(P => P.ops.length === +n) ? 'on' : ''}"><td>${n}</td>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>
       <h4>Operación principal</h4><p>${esc(OPS.primaria.txt)}</p>
       <button class="icon-btn g-orig" data-img="imagenes/misiones/secuencia.webp"><i class="ti ti-cards"></i> Carta original (inglés)</button>`;
   } else if (k === 'ini') {
@@ -1094,11 +1211,13 @@ function renderSheet() {
     T.innerHTML = `<small>Leyenda del terreno</small>${esc(z.name)}`;
     B.innerHTML = `<div class="g-keys">${z.claves.map(src => `<button data-img="${src}"><img src="${src}" alt="Leyenda de ${esc(z.name)}" loading="lazy"></button>`).join('')}</div>`;
   } else if (k === 'end') {
+    const h0 = B.querySelector('.kc-embers');              // la animación sigue aunque se corrija un punto
     const sc = [scoreOf(0), scoreOf(1)];
     const win = sc[0].total === sc[1].total ? null : sc[0].total > sc[1].total ? 0 : 1;
     box.style.setProperty('--pc', win == null ? 'var(--orange)' : `var(--p${win + 1})`);
     T.innerHTML = `<small>Fin de la batalla</small>${win == null ? 'Empate' : 'Gana ' + esc(pname(win))}`;
-    B.innerHTML = endBody();
+    keepFocus(B, () => { B.innerHTML = endBody(); });
+    if (h0) B.querySelector('.kc-hero')?.prepend(h0);
   } else if (k === 'close') {
     T.innerHTML = `<small>Cierre de turno</small>Punto de inflexión ${S.tp}`;
     B.innerHTML = closeBody();
@@ -1112,6 +1231,7 @@ function renderSheet() {
   }
   box.classList.toggle('wide', k === 'end' || k === 'close');
   animateDice();
+  KT.puntos.animaNums(B);
 }
 
 function onSheetClick(e) {
@@ -1193,10 +1313,10 @@ function onColClick(e) {
     const k = i + ':' + o.uid, on = !OPEN.has(k);
     on ? OPEN.add(k) : OPEN.delete(k);
     KT.store.set('partida.abiertos', [...OPEN]);
-    card.classList.toggle('open', on);
+    card.classList.toggle('open', on); b.setAttribute('aria-expanded', on); hidePeek();
     return;
   }
-  const g0 = killInfo(1 - i).grade;
+  const g0 = killInfo(1 - i).grade, w0 = o.w;
   commit(() => {
     if (act === 'order') o.order = o.order === 'engage' ? 'conceal' : 'engage';
     if (act === 'used') o.used = !o.used;
@@ -1206,14 +1326,18 @@ function onColClick(e) {
       const max = opData(P, o).s.h;
       const before = o.w;
       o.w = Math.max(0, Math.min(max, o.w - +b.dataset.v));
-      if (before > 0 && o.w === 0) o.ko = true;           // la baja cuenta aunque después se reanime
+      if (before > 0 && o.w === 0) {
+        // si ya estaba apuntada a mano, deja de contar por duplicado
+        const sc = S.players[1 - i].score; if (sc.bajas > 0 && !o.ko) sc.bajas--;
+        o.ko = true;                                      // la baja cuenta aunque después se reanime
+      }
       if (before > 0 && o.w === 0) KT.toast(`${esc(o.label || opData(P, o).name)} incapacitado`, { type: 'err', action: 'Deshacer', onAction: undo });
     }
   }, { only: i });
   const g1 = killInfo(1 - i).grade;
   if (g1 > g0) setTimeout(() => KT.toast(`${esc(pname(1 - i))}: grado de eliminación ${g1} (+1PV)`, { type: 'ok' }), 350);
   const el = document.querySelector(`.g-op[data-u="${uid}"][data-p="${i}"] .g-op-w`);
-  if (act === 'dmg') KT.bump(el);
+  if (act === 'dmg') { KT.bump(el); fxWound(i, uid, w0, o.w, opData(P, o).s.h); }
 }
 
 function onBarClick(e) {
@@ -1233,6 +1357,8 @@ function onBarClick(e) {
 }
 
 function onBoardClick(e) {
+  if (e.target.closest('[data-mapmin]')) { setMapMin(!MAPMIN); return; }
+  if (MAPMIN && !$('#board').classList.contains('zoom') && !e.target.closest('.g-bt, .g-crit')) { zoomBoard(true); return; }
   if (!pop && onTerrClick(e)) return;
   if (e.target.closest('#objs')) { onObjsClick(e); return; }
   if (e.target.id === 'board-img') { if (pop) { pop = null; renderBoard(); return; } openViewer(); return; }
@@ -1268,7 +1394,162 @@ function setTP(n, force) {
       S.obj.forEach(o => { o.tx = false; o.lt = []; o.inert = false; o.cl = {}; o.clr = [false, false]; o.swp = false; });
     }
   });
-  if (forward) KT.toast(`Punto de inflexión ${n} · activaciones reiniciadas`, { action: 'Deshacer', onAction: undo });
+  if (forward && viewNow() !== 'simple') KT.toast(`Punto de inflexión ${n} · activaciones reiniciadas`, { action: 'Deshacer', onAction: undo });
+}
+
+// ── Mapa minimizado ──────────────────────────────────────────
+let MAPMIN = !!KT.store.get('partida.mapmin', false);     // solo este dispositivo
+const canHover = matchMedia('(hover: hover) and (pointer: fine)');
+function setMapMin(on) {
+  MAPMIN = on; KT.store.set('partida.mapmin', on);
+  pop = null; hidePeek(); $('#board').classList.remove('zoom');
+  KT.vt(() => render());
+}
+// Agranda el mapa pequeño sin mover el resto (FLIP: solo se anima transform)
+function zoomBoard(on) {
+  const B = $('#board'); if (B.classList.contains('zoom') === on) return;
+  hidePeek();
+  const a = B.getBoundingClientRect(); B.classList.toggle('zoom', on); placeObjs();
+  const b = B.getBoundingClientRect(); if (KT.puntos.quieto() || !b.width) return;
+  B.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+// Panel de misión: ocupa el hueco del mapa y deja marcar el control sin abrirlo
+function renderMision() {
+  const el = $('#mision'); if (!el) return;
+  el.hidden = !MAPMIN; if (!MAPMIN) return;
+  const c = critOf(S.crit), g = geom(), n = ctrlCount();
+  const lbl = o => { const w = g ? ownerOf(o.x, o.y, g.side) : 'c'; return w === 'c' ? 'Central' : 'De ' + esc(pname(w)); };
+  const st = (k, o, v, cls, t, l) => `<button class="${cls} ${o.ctrl === v ? 'on' : ''}" data-mk="${k}" data-v='${JSON.stringify(v)}' title="${t}" aria-label="${t}" aria-pressed="${o.ctrl === v}">${l}</button>`;
+  keepFocus(el, () => { el.innerHTML = `
+    ${S.obj.length ? `<h4>Control de marcadores <span><b class="p1">${n.c[0]}</b><i>–</i><b class="p2">${n.c[1]}</b></span></h4>
+    ${S.obj.map((o, k) => `<div class="mk"><span>${lbl(o)}</span><div class="g-seg">${st(k, o, 0, 'p1', 'Lo controla ' + esc(pname(0)), 'J1')}${st(k, o, 'd', 'dis', 'Disputado', '<i class="ti ti-swords"></i>')}${st(k, o, 1, 'p2', 'Lo controla ' + esc(pname(1)), 'J2')}</div></div>`).join('')}` : ''}
+    ${c ? `<h4><button class="g-crit" data-sheet="crit"><b>${c.n}</b>${esc(c.name)}</button></h4>${lines(c.pv)}` : '<button class="g-crit todo" data-sheet="crit"><i class="ti ti-plus"></i> Op. crítica</button>'}
+    <button class="icon-btn" data-sheet="seq"><i class="ti ti-list-numbers"></i> Secuencia</button>`; });
+}
+function onMisionClick(e) {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.sheet) { openSheet(t.dataset.sheet); return; }
+  if (t.dataset.mk == null) return;
+  const o = S.obj[+t.dataset.mk], v = JSON.parse(t.dataset.v);
+  commit(() => { o.ctrl = o.ctrl === v ? null : v; }, { only: 'objs' });
+}
+
+// ── Ampliación al pasar el ratón ─────────────────────────────
+// Ficha o sección ampliada junto a su origen, sin tapar la lista. Se puede entrar en ella y usar sus botones.
+let PK = null, pkT = null;                        // { kind: 'op' | sección, i, uid }
+function hidePeek() { clearTimeout(pkT); pkT = null; if (PK) { PK = null; $('#peek').classList.remove('on'); document.querySelectorAll('.pk-src').forEach(x => x.classList.remove('pk-src')); } }
+const pkAnchor = () => !PK ? null : PK.kind === 'op' ? document.querySelector(`.g-col .g-op[data-p="${PK.i}"][data-u="${PK.uid}"]`) : document.querySelector(`#app [data-peek-s="${PK.kind}"]${PK.i == null ? '' : `[data-p="${PK.i}"]`}`);
+function opPeek(i, o) {
+  const P = S.players[i], od = opData(P, o); if (!od) return '';
+  const max = od.s.h, hurt = o.w > 0 && o.w < max / 2, dead = o.w <= 0;
+  const worse = v => hurt ? Math.min(6, parseInt(v) + 1) + '+' : v;
+  const st = (l, v, m) => `<div class="${m ? 'mod' : ''}"><small>${l}</small><b>${v}</b></div>`;
+  return `
+  <div class="g-op pk-op ${hurt ? 'hurt' : ''} ${dead ? 'dead' : ''}" data-p="${i}" data-u="${o.uid}">
+    <div class="pk-img" style="background-image:url('${od.img}')"><div><span>${esc(od.type)}</span><b>${esc((o.label || od.name) + (o.n ? ' #' + o.n : ''))}</b></div></div>
+    <div class="pk-st">${st('LPA', od.s.lpa)}${st('MOV', hurt ? (parseInt(od.s.mov) - 2) + '"' : od.s.mov, hurt)}${st('SALV', od.s.salv)}${st('Heridas', `<span class="g-op-w">${Math.max(0, o.w)}</span><i>/${max}</i>`, hurt)}</div>
+    ${dead ? '<div class="pk-act"><button class="g-tg revive" data-act="revive"><i class="ti ti-heart-plus"></i>Reanimar</button></div>' : `<div class="pk-act">
+      <button class="g-wbtn" data-act="dmg" data-v="3" aria-label="Recibir 3 de daño">−3</button><button class="g-wbtn" data-act="dmg" data-v="1" aria-label="Recibir 1 de daño">−1</button>
+      <button class="g-wbtn" data-act="dmg" data-v="-1" aria-label="Recuperar 1 herida">+1</button>
+      <button class="g-tg ${o.order === 'engage' ? 'engage' : 'conceal'}" data-act="order">${o.order === 'engage' ? '<i class="ti ti-sword"></i>Trabarse' : '<i class="ti ti-eye-off"></i>Ocultarse'}</button>
+      <button class="g-tg ${o.used ? 'on' : ''}" data-act="used"><i class="ti ti-${o.used ? 'check' : 'player-play'}"></i>${o.used ? 'Usado' : 'Activar'}</button></div>`}
+    <div class="pk-body">
+      <table class="g-wt"><tr><th>Arma</th><th>Ata</th><th>Imp</th><th>Daño</th></tr>${od.w.filter(w => o.wpn.includes(w.n)).map(w => `<tr><td class="n">${esc(w.n)}${w.r.length ? `<span class="r">${w.r.map(r => `<button class="g-rule" data-rule="${esc(r)}">${esc(r)}</button>`).join('')}</span>` : ''}</td><td class="v">${w.a}</td><td class="v ${hurt ? 'mod' : ''}">${worse(w.i)}</td><td class="v d">${w.d}</td></tr>`).join('')}</table>
+      ${od.ru.map(r => `<div class="pk-ru ${r.isAct ? 'act' : ''}"><b>${esc(r.n)}</b><p>${esc(r.t).replace(/\n/g, '<br>')}</p></div>`).join('')}
+    </div>
+  </div>`;
+}
+function sectionPeek(kind, i) {
+  const P = i == null ? null : S.players[i], hd = (t, s) => `<div class="pk-hd"><b>${t}</b><small>${s}</small></div>`;
+  if (kind === 'vp') return hd(`${scoreOf(i).total} PV`, esc(pname(i))) + tpGrid(i);
+  if (kind === 'kill') {
+    const k = killInfo(i);
+    return hd(`Grado ${k.grade} de 5`, `${k.dead} de ${k.start} enemigos incapacitados`) + `<div class="pk-grades">${k.row.map((t, n) => `<div class="${n < k.grade ? 'on' : ''}"><b>${t}</b><small>grado ${n + 1}</small></div>`).join('')}</div><p>${k.next != null ? `${k.next - k.dead === 1 ? 'Falta 1 baja' : `Faltan ${k.next - k.dead} bajas`} para el siguiente PV.` : 'Grado máximo alcanzado.'} Al final, 1 PV más si tu grado supera al del rival.</p>`;
+  }
+  if (kind === 'ploys') return hd(`${P.cp} PM disponibles`, 'Haz clic en Ardides para usarlos') + `<div class="pk-list">${ployList(P).map(p => `<div class="${P.ployUsed[p.n] === S.tp ? 'used' : ''}"><b>${esc(p.n)}<small>${p.k === 's' ? 'estrategia' : 'tiroteo'}, ${p.cost} PM</small></b><p>${esc(p.t)}</p></div>`).join('')}</div>`;
+  if (kind === 'crit') { const c = critOf(S.crit); return c ? hd(esc(c.name), `Operación crítica ${c.n}`) + `<div class="pk-txt">${c.acciones ? acc(c.acciones) : ''}<h4>Puntos de victoria</h4>${lines(c.pv)}</div>` : ''; }
+  if (kind === 'tac') { const t = P.tacShown && tacOf(P.tac); return t ? hd(esc(t.name), esc(t.arq)) + `<div class="pk-txt"><h4>Puntos de victoria</h4>${lines(t.pv)}</div>` : ''; }
+  return '';
+}
+function refreshPeek() {
+  if (!PK) return;
+  const el = $('#peek'), a = pkAnchor(), o = PK.kind === 'op' ? S.players[PK.i].ops.find(x => x.uid === PK.uid) : null;
+  const html = !a ? '' : PK.kind === 'op' ? (o ? opPeek(PK.i, o) : '') : sectionPeek(PK.kind, PK.i);
+  if (!html) { hidePeek(); return; }
+  const top0 = el.scrollTop;
+  el.className = `on ${PK.kind === 'op' ? 'op' : 'sec'} p${(PK.i ?? 0) + 1}`;
+  keepFocus(el, () => { el.innerHTML = html; });
+  document.querySelectorAll('.pk-src').forEach(x => x.classList.remove('pk-src')); a.classList.add('pk-src');
+  const r = a.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, G = 8;
+  let x, y;
+  const col = a.closest('.g-col')?.getBoundingClientRect();
+  if (col) {                                      // en una columna: al lado, donde quepa mejor, hacia el centro
+    const e = PK.kind === 'op' ? r : col, right = PK.i === 0 ? e.right + w + G < innerWidth : e.left - w - G < 0;
+    x = right ? e.right : e.left - w; y = r.top - 6;
+    el.dataset.side = right ? 'r' : 'l';
+  } else {
+    x = r.left + r.width / 2 - w / 2; y = r.bottom + h + G < innerHeight ? r.bottom : r.top - h;
+    el.dataset.side = y < r.top ? 't' : 'b';
+  }
+  Object.assign(el.style, { left: Math.max(G, Math.min(innerWidth - w - G, x)) + 'px', top: Math.max(G, Math.min(innerHeight - h - G, y)) + 'px' });
+  el.scrollTop = top0;
+}
+function onHover(e) {
+  if (e.pointerType !== 'mouse' || !OPT.hover || !S?.started || isCompact() || sheet) return;
+  const B = $('#board'), T = e.target;
+  if (!T.closest) return;
+  if (MAPMIN) {                                   // mapa pequeño: se agranda y vuelve solo
+    const inB = !!T.closest('#board'), z = B.classList.contains('zoom');
+    clearTimeout(onHover.z);
+    if (inB && !z && !T.closest('.g-btools')) onHover.z = setTimeout(() => zoomBoard(true), 170);
+    else if (!inB && z && !pop && !T.closest('.g-tip')) onHover.z = setTimeout(() => zoomBoard(false), 240);
+  }
+  if (T.closest('#peek, .g-tip')) { clearTimeout(pkT); pkT = null; return; }
+  const card = T.closest('.g-col .g-op'), sec = T.closest('#app [data-peek-s]');
+  const want = card ? (card.classList.contains('open') ? null : { kind: 'op', i: +card.dataset.p, uid: card.dataset.u }) : sec ? { kind: sec.dataset.peekS, i: sec.dataset.p == null ? null : +sec.dataset.p } : null;
+  const key = w => w && w.kind + '|' + w.i + '|' + w.uid;
+  if (key(want) === key(PK)) { clearTimeout(pkT); pkT = null; return; }
+  if (onHover.k === key(want) && pkT) return;
+  onHover.k = key(want); clearTimeout(pkT);
+  (card || sec)?.querySelectorAll('[title]').forEach(x => x.removeAttribute('title')); sec?.removeAttribute('title');   // sin el globo del navegador encima
+  // un poco de espera para no abrir al cruzar la pantalla; entre fichas, casi al momento
+  pkT = setTimeout(() => { pkT = null; if (!want) { hidePeek(); return; } PK = want; $('#peek').scrollTop = 0; refreshPeek(); }, want ? (PK ? 60 : 200) : 180);
+}
+
+// ── Efectos: cambio de turno, daño y puntos ──────────────────
+const buzz = p => { if (OPT.vibra && !canHover.matches) { try { navigator.vibrate?.(p); } catch {} } };
+function tpBanner(n) {
+  document.querySelector('.g-tpban')?.remove();
+  if (KT.puntos.quieto()) return;
+  const el = document.createElement('div'); el.className = 'g-tpban'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div><span>Punto de inflexión</span><b>${n}</b></div>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1250);
+}
+function floatNum(host, txt, cls) {
+  if (!host || KT.puntos.quieto()) return;
+  const r = host.getBoundingClientRect(), f = document.createElement('span');
+  f.className = 'g-float ' + cls; f.textContent = txt;
+  f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height * .35 + 'px';
+  if (host.closest('.gs.cara .gs-p.p1') && innerHeight > innerWidth) f.classList.add('inv');
+  document.body.appendChild(f); setTimeout(() => f.remove(), 750);
+}
+function fxTap(i, op, v) {
+  const el = $(`#gs-${op}-${i}`); if (!el) return;
+  floatNum(el, v > 0 ? '+1' : '−1', v > 0 ? 'p' + (i + 1) : 'neg');
+  if (v > 0) el.animate?.([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 300 });
+}
+function fxWound(i, uid, from, to, max) {
+  const d = to - from; if (!d) return;
+  document.querySelectorAll(`.g-op[data-p="${i}"][data-u="${uid}"]`).forEach((c, n) => {
+    if (!c.classList.contains('pk-op')) c.classList.add(d < 0 ? (to <= 0 ? 'fx-die' : 'fx-hit') : 'fx-heal');
+    // la barra se acaba de redibujar: se anima desde el valor anterior, con estela del daño
+    const bar = c.querySelector('.g-wbar span');
+    if (bar && !KT.puntos.quieto()) {
+      bar.animate([{ width: from / max * 100 + '%' }, { width: to / max * 100 + '%' }], { duration: 260, easing: 'ease-out' });
+      if (d < 0) { const g = document.createElement('i'); g.style.left = to / max * 100 + '%'; g.style.width = -d / max * 100 + '%'; bar.parentNode.appendChild(g); }
+    }
+    if (!n) floatNum(c.querySelector('.g-op-w') || c, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'heal' : 'dmg');
+  });
 }
 
 // ── Visor de imágenes con zoom y desplazamiento ──────────────
@@ -2084,7 +2365,9 @@ function showHelp() {
     ['PV', 'Toca los puntos de victoria para puntuar cada punto de inflexión'],
     ['Escenografía', 'Toca la letra de un elemento del mapa para ver qué pieza es'],
     ['Comando', 'Toca el emblema del jugador: lista, reglas de facción y enlaces'],
-    ['V', 'Cambiar entre vista completa y reducida (marcador)'],
+    ['V', 'Cambiar entre la mesa completa y la vista simple (turnos y puntos)'],
+    ['P', 'Minimizar o agrandar el mapa'],
+    ['Ratón encima', 'Amplía la ficha, la puntuación, los ardides o el mapa pequeño (se apaga en Opciones)'],
     ['O', 'Opciones: cierre guiado de turno y contador de activaciones'],
     ['E', 'Fin de partida: recuento total'],
     ['Rep. ±1', 'Cartas de iniciativa: toca para marcar disponible / usada'],
@@ -2131,8 +2414,17 @@ window.addEventListener('load', () => {
   $('#btn-view').addEventListener('click', toggleView);
   $('#btn-opt').addEventListener('click', () => openSheet('opt'));
   $('#compact').addEventListener('click', onCompactClick);
-  $('#rot-compact').addEventListener('click', () => { VIEW = 'compact'; KT.store.set('partida.vista', VIEW); render(); });
+  $('#rot-compact').addEventListener('click', () => { setView('simple'); });
   document.addEventListener('click', onScoreClick);
+  document.addEventListener('click', onCalcClick);
+  $('#peek').addEventListener('click', onColClick);
+  $('#mision').addEventListener('click', onMisionClick);
+  document.addEventListener('pointerover', onHover);
+  document.documentElement.addEventListener('mouseleave', () => { hidePeek(); zoomBoard(false); });
+  ['#col-0', '#col-1'].forEach(q => $(q).addEventListener('scroll', () => hidePeek(), true));
+  $('#sheet-body').addEventListener('toggle', e => { if (e.target.matches?.('[data-desg]')) { DESG = e.target.open; $('#sheet-body').querySelectorAll('[data-desg]').forEach(d => { d.open = DESG; }); } }, true);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.g-op-hd')) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#board, .g-tip')) zoomBoard(false); if (!e.target.closest('#peek, .g-tip, .g-op')) hidePeek(); });
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-calinv]') || !Net.cfg || !KT.cal) return;
     const n = draft?.names || S?.players.map(P => P.name) || [];
@@ -2161,6 +2453,7 @@ window.addEventListener('load', () => {
     'n': () => newGame(),
     'r': () => { if (playing()) askRestart(); else return false; },
     'c': () => { if (playing()) openSheet('crit'); else return false; },
+    'p': () => { if (playing() && !isCompact()) setMapMin(!MAPMIN); else return false; },
     'v': () => { if (playing()) toggleView(); else return false; },
     'o': () => { if (playing()) openSheet('opt'); else return false; },
     'e': () => { if (playing() && !sheet) endGame(); else return false; },
@@ -2168,9 +2461,11 @@ window.addEventListener('load', () => {
     '?': showHelp,
     'Escape': () => {
       if (tipEl) { hideTip(); return; }
+      if (PK) { hidePeek(); return; }
       if ($('#viewer').classList.contains('on')) { closeViewer(); return; }
       if (sheet) { closeSheet(); return; }
       if (pop) { pop = null; renderBoard(); return; }
+      if ($('#board').classList.contains('zoom')) { zoomBoard(false); return; }
       if ($('#setup').classList.contains('on') && S?.started) { closeSetup(); return; }
       return false;
     },
