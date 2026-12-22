@@ -49,7 +49,7 @@
     // Botón de sesión para las cabeceras
     chip(cls = 'nav-link') {
       const u = U.current();
-      return `<button class="${cls} user-chip ${u ? 'on' : ''}" data-user-chip title="${u ? 'Tu cuenta y tus bandas' : 'Entrar o crear tu cuenta'}">${chipFoto(u) || `<i class="ti ti-${chipIcon(u)}"></i>`} <span>${u ? esc(u.name) : 'Entrar'}</span></button>`;
+      return `<button class="${cls} user-chip ${u ? 'on' : ''}" data-user-chip title="${u ? 'Tu cuenta y tus bandas' : 'Entrar o crear tu cuenta'}">${chipFoto(u) || `<i class="ti ti-${chipIcon(u)}"></i>`} <span>${u ? esc(u.name) : 'Entrar'}</span></button>${KT.avisos?.bell(cls) || ''}`;
     },
     // Tarjetas de bandas (inicio y panel de sesión)
     cards(list, opt = {}) {

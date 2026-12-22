@@ -22,7 +22,8 @@
       [/column .* does not exist|could not find the|schema cache|function .* does not exist/i, 'Falta actualizar el servidor: vuelve a ejecutar esquema.sql en Supabase']].find(([re]) => re.test(m));
     return t ? t[1] : (fallback ? fallback + ': ' : '') + m;
   };
-  let sb = null, loading = null, session = null, perfil = null;
+  const viejo = e => !!e && /does not exist|schema cache|could not find/i.test(e.message || '');   // servidor sin actualizar (falta ejecutar esquema.sql)
+  let sb = null, loading = null, session = null, perfil = null, conMini = true;
   const fotos = {};   // id de usuario → ruta de su foto (de las consultas de nombres)
   // Enlace del correo de «recuperar contraseña»: llega con #...type=recovery
   let recovery = /type=recovery/.test(location.hash) || sessionStorage.getItem('kt.recuperar') === '1';
@@ -161,14 +162,20 @@
       need(); const { error } = await sb.rpc('admin_quitar_foto', { u: c.id }); fail(error);
       if (c.avatar) await sb.storage.from('imagenes').remove([c.avatar]).catch(() => {});
     },
-    async adminBorrar(id) { need(); const { error } = await sb.rpc('admin_borrar', { u: id }); fail(error, 'No se pudo borrar la cuenta'); },
+    async adminBorrar(id) {
+      need();
+      await vaciarCarpeta(id).catch(() => {});             // antes que la cuenta: después ya no se sabría de quién eran
+      const { error } = await sb.rpc('admin_borrar', { u: id }); fail(error, 'No se pudo borrar la cuenta');
+    },
     async adminClave(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back('index.html') }); fail(error); },
 
     // Borra la cuenta y todo lo que hay en el servidor. Lo de este dispositivo se queda.
     async borrarCuenta() {
       const me = need();
-      const { data: files } = await sb.storage.from('imagenes').list(me, { limit: 1000 });
-      if (files?.length) await sb.storage.from('imagenes').remove(files.map(f => me + '/' + f.name)).catch(() => {});
+      // las comunidades en las que no queda nadie más desaparecen: se borran con sus fotos. El resto pasa a otro miembro
+      const g = await N.grupos().catch(() => []);
+      for (const x of g.filter(x => x.creador === me && x.n <= 1)) await N.borrarGrupo(x.id).catch(() => {});
+      await vaciarCarpeta(me).catch(() => {});
       const { error } = await sb.rpc('borrar_cuenta'); fail(error, 'No se pudo borrar la cuenta');
       const l = KT.user?.list() || [], u = l.find(x => x.nube === me);
       if (u) { delete u.nube; KT.store.set('usuarios', l); }
@@ -315,7 +322,20 @@
     async crearGrupo(nombre) { need(); const { data, error } = await sb.rpc('crear_grupo', { n: String(nombre).trim() }); fail(error, 'No se pudo crear la comunidad'); return Array.isArray(data) ? data[0] : data; },
     async unirse(codigo) { need(); const { data, error } = await sb.rpc('unirse_grupo', { c: String(codigo).trim() }); fail(error); return data; },
     async salirGrupo(grupo) { const me = need(); const { error } = await sb.from('miembros').delete().eq('grupo', grupo).eq('usuario', me); fail(error); },
-    async borrarGrupo(grupo) { need(); const { error } = await sb.from('grupos').delete().eq('id', grupo); fail(error); },
+    // Borra la comunidad y las fotos publicadas en ella (tablón, galería y taller)
+    async borrarGrupo(grupo) {
+      need();
+      await borrarImagenes(await imagenesDe(grupo)).catch(() => {});   // antes que la comunidad: el permiso depende de ella
+      const { error } = await sb.from('grupos').delete().eq('id', grupo); fail(error);
+    },
+    // Datos de la comunidad de un código, para el enlace de invitación. undefined = servidor sin actualizar; null = código que no vale
+    async verInvitacion(codigo) {
+      need();
+      const { data, error } = await sb.rpc('ver_invitacion', { c: String(codigo).trim() });
+      if (viejo(error)) return undefined;
+      fail(error); return (data || [])[0] || null;
+    },
+    async traspasar(grupo, usuario) { need(); const { error } = await sb.rpc('traspasar_grupo', { g: grupo, u: usuario }); fail(error, 'No se pudo traspasar'); },
     async editarGrupo(grupo, nombre, descripcion) {
       need(); nombre = String(nombre || '').trim();
       if (nombre.length < 2 || nombre.length > 40) throw new Error('El nombre debe tener entre 2 y 40 caracteres');
@@ -335,21 +355,21 @@
     async tablon(grupo, limit = 80) {
       need();
       const cols = 'id,usuario,tipo,texto,datos,imagen,creado,fijada,galeria,respuesta_a';
-      const { data, error } = await sb.from('publicaciones').select(cols).eq('grupo', grupo).is('respuesta_a', null).eq('galeria', false).order('creado', { ascending: false }).limit(limit);
+      const { data, error } = await leer(c => sb.from('publicaciones').select(cols + c).eq('grupo', grupo).is('respuesta_a', null).eq('galeria', false).order('creado', { ascending: false }).limit(limit));
       fail(error, 'No se pudo leer el tablón');
       const top = data || [];
       let resp = [];
       if (top.length) { const r = await sb.from('publicaciones').select(cols).eq('grupo', grupo).in('respuesta_a', top.map(p => p.id)).order('creado'); fail(r.error); resp = r.data || []; }
       const nm = await N.nombres([...top, ...resp].map(p => p.usuario));
-      const dress = p => ({ ...p, nombre: nm[p.usuario] || '¿?', mia: p.usuario === uid(), url: N.foto(p.imagen) });
+      const dress = p => ({ ...p, nombre: nm[p.usuario] || '¿?', mia: p.usuario === uid(), url: N.foto(p.imagen), miniUrl: N.foto(p.mini) || N.foto(p.imagen) });
       return top.map(p => ({ ...dress(p), respuestas: resp.filter(r => r.respuesta_a === p.id).map(dress) }));
     },
     async galeria(grupo, limit = 150) {
       need();
-      const { data, error } = await sb.from('publicaciones').select('id,usuario,texto,imagen,creado,galeria').eq('grupo', grupo).not('imagen', 'is', null).order('creado', { ascending: false }).limit(limit);
+      const { data, error } = await leer(c => sb.from('publicaciones').select('id,usuario,texto,imagen,creado,galeria' + c).eq('grupo', grupo).not('imagen', 'is', null).order('creado', { ascending: false }).limit(limit));
       fail(error, 'No se pudo leer la galería');
       const nm = await N.nombres((data || []).map(p => p.usuario));
-      return (data || []).map(p => ({ ...p, nombre: nm[p.usuario] || '¿?', mia: p.usuario === uid(), url: N.foto(p.imagen) }));
+      return (data || []).map(p => ({ ...p, nombre: nm[p.usuario] || '¿?', mia: p.usuario === uid(), url: N.foto(p.imagen), miniUrl: N.foto(p.mini) || N.foto(p.imagen) }));
     },
     async resultados(grupo) {
       need();
@@ -361,25 +381,33 @@
     // pub: { tipo, texto, datos, file, fijada, galeria, respuesta_a } — la imagen se reduce antes de subirla
     async publicar(grupo, pub) {
       const me = need();
-      let imagen = null;
-      if (pub.file) {
-        const blob = await shrink(pub.file);
-        imagen = `${me}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.jpg`;
-        const up = await sb.storage.from('imagenes').upload(imagen, blob, { contentType: 'image/jpeg', upsert: false });
-        fail(up.error, 'No se pudo subir la imagen');
-      }
+      const { ruta: imagen, mini } = pub.file ? await N.subirImagen(pub.file) : { ruta: null, mini: null };
       const row = { grupo, usuario: me, tipo: pub.tipo, texto: (pub.texto || '').slice(0, 1000) || null, datos: pub.datos || null, imagen };
+      if (mini && conMini) row.mini = mini;
       if (pub.fijada) row.fijada = true;
       if (pub.galeria) row.galeria = true;
       if (pub.respuesta_a) row.respuesta_a = pub.respuesta_a;
       const { error } = await sb.from('publicaciones').insert(row);
-      if (error && imagen) await sb.storage.from('imagenes').remove([imagen]).catch(() => {});
+      if (error) await borrarImagenes([imagen, mini]).catch(() => {});
       fail(error, 'No se pudo publicar');
     },
+    // Sube una foto en dos tamaños: la grande (1600 px) y la miniatura de las rejillas (600 px). Devuelve sus rutas
+    async subirImagen(file) {
+      const me = need(), { grande, chica } = await prepararFoto(file);
+      const base = `${me}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      const ruta = base + '.jpg', mini = base + (chica.type === 'image/webp' ? '-m.webp' : '-m.jpg');
+      const op = t => ({ contentType: t, upsert: false, cacheControl: '31536000' });      // el nombre no se repite: el navegador puede guardarla
+      const a = await sb.storage.from('imagenes').upload(ruta, grande, op('image/jpeg')); fail(a.error, 'No se pudo subir la imagen');
+      const b = await sb.storage.from('imagenes').upload(mini, chica, op(chica.type));
+      if (b.error) { await borrarImagenes([ruta]).catch(() => {}); fail(b.error, 'No se pudo subir la imagen'); }
+      return { ruta, mini };
+    },
+    borrarImagenes: paths => borrarImagenes(paths),
     async fijar(id, f) { need(); const { error } = await sb.rpc('fijar_publicacion', { p: id, f: !!f }); fail(error); },
-    async borrarPublicacion(p) {
+    // conImagen = false: la foto se queda porque ahora la usa una ficha del taller
+    async borrarPublicacion(p, conImagen = true) {
       need();
-      if (p.imagen) await sb.storage.from('imagenes').remove([p.imagen]).catch(() => {});   // antes que la fila: el permiso del moderador depende de ella
+      if (conImagen) await borrarImagenes([p.imagen, p.mini]).catch(() => {});   // antes que la fila: el permiso del moderador depende de ella
       const { error } = await sb.from('publicaciones').delete().eq('id', p.id); fail(error);
     },
     // Distinciones: títulos que dan los administradores de la comunidad
@@ -396,6 +424,59 @@
       const { error } = await sb.from('distinciones').insert(row); fail(error, 'No se pudo dar la distinción');
     },
     async quitarDistincion(id) { need(); const { error } = await sb.from('distinciones').delete().eq('id', id); fail(error); },
+
+    // ── Taller de pintura ────────────────────────────────────
+    // Fichas con sus fotos, enlaces, marcas y número de comentarios. null = servidor sin actualizar
+    async trabajos(grupo, limit = 200) {
+      const me = need();
+      const { data, error } = await sb.from('trabajos').select('*,trabajo_fotos(ruta,mini,alt,orden),trabajo_enlaces(tipo,nombre,url,nota,orden),trabajo_marcas(usuario,tipo),trabajo_comentarios(id)').eq('grupo', grupo).order('creado', { ascending: false }).limit(limit);
+      if (viejo(error)) return null;
+      fail(error, 'No se pudo leer el taller');
+      const nm = await N.nombres((data || []).map(t => t.usuario)), ord = l => (l || []).sort((a, b) => a.orden - b.orden);
+      return (data || []).map(({ trabajo_fotos: f, trabajo_enlaces: e, trabajo_marcas: m, trabajo_comentarios: c, ...t }) => ({
+        ...t, nombre: nm[t.usuario] || '¿?', mia: t.usuario === me,
+        fotos: ord(f).map(x => ({ ...x, url: N.foto(x.ruta), miniUrl: N.foto(x.mini) || N.foto(x.ruta) })), enlaces: ord(e),
+        gustas: (m || []).filter(x => x.tipo === 'gusta').length, meGusta: (m || []).some(x => x.tipo === 'gusta' && x.usuario === me),
+        guardado: (m || []).some(x => x.tipo === 'guardado' && x.usuario === me), nCom: (c || []).length }));
+    },
+    // d: { titulo, texto, estado, comando, agente, fotos: [{ ruta, mini, alt }], enlaces: [{ tipo, nombre, url, nota }] }. Devuelve el id
+    async guardarTrabajo(grupo, id, d) { need(); const { data, error } = await sb.rpc('guardar_trabajo', { g: grupo, t: id || null, d }); fail(error); return data; },
+    async borrarTrabajo(t) {
+      need();
+      await borrarImagenes(t.fotos.flatMap(f => [f.ruta, f.mini])).catch(() => {});       // antes que la ficha: el permiso del moderador depende de ella
+      const { error } = await sb.from('trabajos').delete().eq('id', t.id); fail(error, 'No se pudo borrar');
+    },
+    async marcar(trabajo, tipo, on) {
+      const me = need();
+      const { error } = on ? await sb.from('trabajo_marcas').upsert({ trabajo, usuario: me, tipo }, { onConflict: 'trabajo,usuario,tipo', ignoreDuplicates: true })
+        : await sb.from('trabajo_marcas').delete().eq('trabajo', trabajo).eq('usuario', me).eq('tipo', tipo);
+      fail(error);
+    },
+    async comentarios(trabajo) {
+      const me = need();
+      const { data, error } = await sb.from('trabajo_comentarios').select('id,usuario,texto,creado').eq('trabajo', trabajo).order('creado').limit(500);
+      fail(error, 'No se pudieron leer los comentarios');
+      const nm = await N.nombres((data || []).map(c => c.usuario));
+      return (data || []).map(c => ({ ...c, nombre: nm[c.usuario] || '¿?', mia: c.usuario === me }));
+    },
+    async comentar(trabajo, texto) { const me = need(); const { error } = await sb.from('trabajo_comentarios').insert({ trabajo, usuario: me, texto: String(texto).trim() }); fail(error, 'No se pudo comentar'); },
+    async borrarComentario(id) { need(); const { error } = await sb.from('trabajo_comentarios').delete().eq('id', id); fail(error); },
+
+    // ── Avisos ───────────────────────────────────────────────
+    async avisosNuevos() {
+      if (!uid()) return 0;
+      const { count, error } = await sb.from('avisos').select('id', { count: 'exact', head: true }).eq('leido', false);
+      return error ? 0 : count || 0;
+    },
+    async avisos() {
+      need();
+      const { data, error } = await sb.from('avisos').select('id,de,grupo,tipo,ref,texto,leido,creado').order('creado', { ascending: false }).limit(40);
+      if (viejo(error)) return [];
+      fail(error, 'No se pudieron leer los avisos');
+      const nm = await N.nombres((data || []).map(a => a.de));
+      return (data || []).map(a => ({ ...a, deNombre: a.de ? nm[a.de] || '¿?' : '' }));
+    },
+    async avisosLeidos() { need(); const { error } = await sb.rpc('avisos_leidos'); fail(error); },
 
     // ── Eventos de la comunidad (calendario, ligas y torneos) ──
     // Cada evento vuelve con sus asistencias y sus encuentros (partidas de liga o torneo)
@@ -540,16 +621,51 @@
     if (!blob) throw new Error('No se pudo preparar la foto');
     return blob;
   }
-  // Reduce la imagen a 1600 px de lado como máximo y la convierte a JPEG
-  async function shrink(file, max = 1600) {
+  // Dos versiones de una foto: grande (1600 px de lado como máximo, JPEG) y miniatura (600 px, WebP si el navegador sabe hacerlo).
+  // Al volver a dibujarla se pierden los datos ocultos de la cámara (ubicación, modelo…).
+  async function prepararFoto(file) {
     if (!/^image\//.test(file.type)) throw new Error('El archivo no es una imagen');
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la imagen')); i.src = URL.createObjectURL(file); });
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(img.src);
-    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
-    if (!blob) throw new Error('No se pudo preparar la imagen');
-    return blob;
+    if (file.size > 40e6) throw new Error('La imagen es demasiado grande');
+    const src = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la imagen: prueba con JPG o PNG')); i.src = src; });
+      const draw = async (max, type, q) => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+        const b = await new Promise(res => c.toBlob(res, type, q));
+        return b && b.type === type ? b : new Promise(res => c.toBlob(res, 'image/jpeg', q));
+      };
+      const grande = await draw(1600, 'image/jpeg', 0.85), chica = await draw(600, 'image/webp', 0.8);
+      if (!grande || !chica) throw new Error('No se pudo preparar la imagen');
+      return { grande, chica };
+    } finally { URL.revokeObjectURL(src); }
+  }
+  // Consulta que pide también la columna «mini»; si el servidor aún no la tiene, se repite sin ella
+  async function leer(q) {
+    const con = conMini;                                       // otra consulta en paralelo puede cambiarlo mientras se espera
+    let r = await q(con ? ',mini' : '');
+    if (con && viejo(r.error) && /mini/.test(r.error.message)) { conMini = false; r = await q(''); }
+    return r;
+  }
+  async function borrarImagenes(paths) {
+    const l = [...new Set((paths || []).filter(Boolean))];
+    for (let k = 0; k < l.length; k += 100) await sb.storage.from('imagenes').remove(l.slice(k, k + 100));
+  }
+  async function vaciarCarpeta(id) {
+    for (let k = 0; k < 20; k++) {
+      const { data } = await sb.storage.from('imagenes').list(id, { limit: 1000 });
+      if (!data?.length) return;
+      await borrarImagenes(data.map(f => id + '/' + f.name));
+      if (data.length < 1000) return;
+    }
+  }
+  // Rutas de todas las fotos de una comunidad
+  async function imagenesDe(grupo) {
+    const out = [], paso = 1000;
+    const todas = async q => { for (let k = 0; ; k += paso) { const { data } = await q(k); (data || []).forEach(x => out.push(x.imagen || x.ruta, x.mini)); if (!data || data.length < paso) return; } };
+    await todas(k => leer(c => sb.from('publicaciones').select('imagen' + c).eq('grupo', grupo).not('imagen', 'is', null).order('id').range(k, k + paso - 1)));
+    await todas(k => sb.from('trabajo_fotos').select('id,ruta,mini,trabajos!inner(grupo)').eq('trabajos.grupo', grupo).order('id').range(k, k + paso - 1));
+    return out;
   }
 })();

@@ -19,7 +19,7 @@
 
   // ── Sin servidor ───────────────────────────────────────────
   function renderOff() {
-    app.innerHTML = head('Comunidad', 'Cuentas para tener tus bandas en todos tus dispositivos, buscar jugadores para invitarlos a una partida y comunidades con tablón, resultados, galería de fotos y rangos.') + `
+    app.innerHTML = head('Comunidad', 'Cuentas para tener tus bandas en todos tus dispositivos, buscar jugadores para invitarlos a una partida y comunidades con tablón, resultados, taller de pintura y rangos.') + `
       <div class="m-sec"><i class="ti ti-plug-connected-x"></i> Falta conectar el servidor</div>
       <ol class="q-steps">
         <li>Crea un proyecto gratuito en <b>supabase.com</b> (región de Europa).</li>
@@ -32,7 +32,9 @@
 
   // ── Registro / entrada ─────────────────────────────────────
   function renderAuth() {
-    app.innerHTML = head('Comunidad', 'Entra con tu cuenta o créala para sincronizar tus bandas, buscar jugadores y participar en comunidades.') + '<div class="acc-page" id="acc-box"></div>';
+    const inv = invitado(); if (inv && !KT.user.current()?.nube) KT.cuenta.mode = 'up';
+    app.innerHTML = head('Comunidad', 'Entra con tu cuenta o créala para sincronizar tus bandas, buscar jugadores y participar en comunidades.')
+      + (inv ? '<p class="inv-note"><i class="ti ti-users-plus" aria-hidden="true"></i> <span><b>Te han invitado a una comunidad.</b> Crea tu cuenta o entra con la que ya tienes, y podrás unirte.</span></p>' : '') + '<div class="acc-page" id="acc-box"></div>';
     const box = $('#acc-box');
     const redraw = () => {
       if (N.user && !N.recovery) { render(); run(loadHome); return; }
@@ -53,17 +55,17 @@
     else body = invBody();
     app.innerHTML = head('Comunidad', '',
       `<div class="cm-me">${N.avatar(p?.nombre, N.user.id)}<div><b>${esc(p?.nombre || '')}</b><small>${last ? 'Bandas e historial sincronizados el ' + fecha(last) : 'Aún no has sincronizado tus bandas'}</small></div>
-        <button class="icon-btn accent" data-a="sync"><i class="ti ti-cloud-upload" aria-hidden="true"></i> Sincronizar bandas e historial</button><button class="icon-btn" data-a="out"><i class="ti ti-logout" aria-hidden="true"></i> Salir</button></div>`) +
+        ${KT.avisos?.bell('icon-btn') || ''}<button class="icon-btn accent" data-a="sync"><i class="ti ti-cloud-upload" aria-hidden="true"></i> Sincronizar bandas e historial</button><button class="icon-btn" data-a="out"><i class="ti ti-logout" aria-hidden="true"></i> Salir</button></div>`) +
       `<div class="m-tabs" role="tablist" aria-label="Secciones">${tabs.map(([k, v, ic, n]) => `<button role="tab" id="ct-${k}" aria-selected="${tab === k}" aria-controls="c-panel" tabindex="${tab === k ? 0 : -1}" class="${tab === k ? 'on' : ''}" data-tab="${k}"><i class="ti ti-${ic}" aria-hidden="true"></i> ${v}${n ? ` (${n})` : ''}</button>`).join('')}</div>
       <div id="c-panel" role="tabpanel" aria-labelledby="ct-${tab}">${body}</div>`;
   }
   function groupsBody() {
     const G = cache.grupos, ROL = { fundador: 'Fundador', admin: 'Administrador', miembro: 'Miembro', externo: 'No eres miembro' };
     const card = g => `<button class="m-card cm-card" data-open="${g.id}">${KT.grupo.emblem(g.nombre)}
-      <span class="cm-txt"><small>${ROL[g.rol]} · código ${esc(g.codigo)}</small><b>${esc(g.nombre)}</b><span>${esc(g.descripcion || 'Tablón, eventos, partidas, galería y rangos')}</span></span>
+      <span class="cm-txt"><small>${ROL[g.rol]} · código ${esc(g.codigo)}</small><b>${esc(g.nombre)}</b><span>${esc(g.descripcion || 'Tablón, eventos, partidas, taller de pintura y rangos')}</span></span>
       ${g.n ? `<span class="cm-n"><i class="ti ti-users-group" aria-hidden="true"></i> ${g.n} ${g.n === 1 ? 'miembro' : 'miembros'}</span>` : ''}<i class="ti ti-chevron-right" aria-hidden="true"></i></button>`;
     const mine = (G || []).filter(g => g.rol !== 'externo'), other = (G || []).filter(g => g.rol === 'externo');
-    const feats = [['messages', 'Tablón', 'Anuncios fijados, mensajes con respuestas, bandas y comandos compartidos.'], ['calendar-event', 'Eventos', 'Quedadas, ligas, torneos y campañas con inscripción y clasificación.'], ['broadcast', 'Partidas en directo', 'Sigue el marcador de quien esté jugando, con vídeo si lo emite.'], ['military-rank', 'Rangos', 'De Recluta a Leyenda según las partidas jugadas y los eventos ganados.']];
+    const feats = [['messages', 'Tablón', 'Anuncios fijados, mensajes con respuestas, bandas y comandos compartidos.'], ['palette', 'Taller', 'Vuestras miniaturas, con los productos, vídeos y guías que habéis usado.'], ['calendar-event', 'Eventos', 'Quedadas, ligas, torneos y campañas con inscripción y clasificación.'], ['broadcast', 'Partidas en directo', 'Sigue el marcador de quien esté jugando, con vídeo si lo emite.'], ['military-rank', 'Rangos', 'De Recluta a Leyenda según las partidas jugadas y los eventos ganados.']];
     return `<div class="cm-lay"><div>
         ${G == null ? '<div class="g-card sk" role="status" aria-label="Cargando"></div>' : mine.length ? `<h2 class="sr">Tus comunidades</h2><div class="cm-list">${mine.map(card).join('')}</div>`
           : KT.grupo.empty('users-group', 'Todavía no estás en ninguna comunidad', 'Una comunidad es tu grupo de juego: el club, la tienda o los amigos de siempre. Crea la tuya y pasa el código, o escribe el código que te hayan dado.',
@@ -105,18 +107,40 @@
           <button class="icon-btn" data-ia="del" title="Borrar" aria-label="Borrar la invitación"><i class="ti ti-trash" aria-hidden="true"></i></button></div></div></div>`).join('');
   }
 
-  function openGroup(id, ev) {
+  function openGroup(id, a) {
     const g = (cache.grupos || []).find(x => x.id === id); if (!g) return false;
-    KT.grupo.open(g, () => { render(); run(loadHome); }, ev); return true;
+    KT.grupo.open(g, () => { render(); run(loadHome); }, a); return true;
   }
-  // Enlace directo desde el panel de administración: comunidad.html?g=<comunidad>&e=<evento>
-  let deep = (() => { const q = new URLSearchParams(location.search); return q.get('g') ? { g: q.get('g'), e: q.get('e') } : null; })();
-  function followDeep() { if (!deep || !cache.grupos) return; const d = deep; deep = null; history.replaceState(null, '', location.pathname); if (!openGroup(d.g, d.e)) KT.toast('Esa comunidad ya no existe o no tienes acceso', { type: 'err' }); }
+  // Enlaces directos (avisos y panel de administración):
+  //   comunidad.html?g=<comunidad>  y además  &e=<evento>  &t=<trabajo>  &p=<mensaje del tablón>  &ver=<pestaña>
+  //   comunidad.html?ver=inv  invitaciones a jugar        comunidad.html?c=<código>  invitación a una comunidad
+  const Q = new URLSearchParams(location.search);
+  let deep = Q.get('g') ? { g: Q.get('g'), e: Q.get('e'), t: Q.get('t'), p: Q.get('p'), ver: Q.get('ver') } : null;
+  if (Q.get('ver') === 'inv' && !deep) tab = 'inv';
+  // el código se guarda por si antes hay que crear la cuenta y confirmar el correo
+  if (/^[a-z0-9]{6}$/i.test(Q.get('c') || '')) KT.store.set('invitacion', { c: Q.get('c').toUpperCase(), t: Date.now() });
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  const invitado = () => { const i = KT.store.get('invitacion'); if (i && Date.now() - i.t < 7 * 864e5) return i.c; KT.store.del('invitacion'); return null; };
+  function followDeep() { if (!deep || !cache.grupos) return; const d = deep; deep = null; if (!openGroup(d.g, d)) KT.toast('Esa comunidad ya no existe o no tienes acceso', { type: 'err' }); }
+  // Enlace de invitación: dice a qué comunidad es y pregunta antes de unirse
+  async function followInvite() {
+    const c = invitado(); if (!c || !cache.grupos) return;
+    const g = await N.verInvitacion(c);
+    KT.store.del('invitacion');
+    if (g === undefined) { tab = 'grupos'; render(); const i = $('#g-code'); if (i) { i.value = c; i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } return; }   // servidor sin actualizar: se deja el código puesto
+    if (!g) { KT.toast('Ese enlace de invitación ya no sirve. Pide otro a quien te lo pasó', { type: 'err', ms: 6000 }); return; }
+    if (g.ya) { KT.toast(`Ya eres miembro de «${esc(g.nombre)}»`); openGroup(g.id); return; }
+    const close = KT.modal('Invitación', `<div class="inv-card">${KT.grupo.emblem(g.nombre, 'xl')}<h3>${esc(g.nombre)}</h3>${g.descripcion ? `<p>${esc(g.descripcion)}</p>` : ''}<small>${g.miembros} ${Number(g.miembros) === 1 ? 'miembro' : 'miembros'}</small>
+      <div class="g-empty-acts"><button class="icon-btn accent" data-iv="si"><i class="ti ti-login" aria-hidden="true"></i> Unirme</button><button class="icon-btn" data-iv="no">Ahora no</button></div></div>`, 'users-plus');
+    const box = document.querySelector('.cmdk-back.on:last-of-type .cmdk-list'); box.querySelector('[data-iv=si]').focus();
+    box.addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b) return; close();
+      if (b.dataset.iv === 'si') run(async () => { await N.unirse(c); await loadHome(); openGroup(g.id); }, `Te has unido a «${esc(g.nombre)}»`); });
+  }
 
   // ── Carga de datos ─────────────────────────────────────────
   async function loadHome() {
     const [g, i] = await Promise.all([N.grupos(), N.invitaciones()]);
-    cache.grupos = g; cache.inv = i; render(); followDeep();
+    cache.grupos = g; cache.inv = i; render(); followDeep(); await followInvite();
   }
   function render() {
     if (!N.on) return renderOff();

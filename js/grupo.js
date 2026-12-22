@@ -1,12 +1,13 @@
 // ============================================================
 //  grupo.js — Página de una comunidad (dentro de comunidad.html)
-//  Pestañas: Tablón · Eventos (eventos.js) · Partidas · Galería · Miembros
+//  Pestañas: Tablón · Eventos (eventos.js) · Partidas · Taller (taller.js) · Miembros
 //  · Roles: fundador, administrador, miembro (los permisos los comprueba el servidor)
 //  · Rango honorífico: partidas jugadas en la comunidad + 5 por cada distinción
 //    (torneo o evento ganado, que dan los administradores)
-//  · Tablón: 250 caracteres (1000 quien administra), respuestas, anuncios fijados
+//  · Tablón: 250 caracteres (1000 quien administra), respuestas, anuncios fijados, enlaces y vídeos
+//  · Al repintar se conserva lo que se estaba escribiendo (borradores() y restaurar())
 //  · Compartir en redes: imagen y texto, sin enlace (compartir.js)
-//  Expone KT.grupo = { open(g, onHome), render(), active }.
+//  Expone KT.grupo = { open(g, onHome, { e, t, p, ver }), render(), active }.
 // ============================================================
 (function () {
   const $ = s => document.querySelector(s), esc = KT.esc, N = KT.nube;
@@ -28,7 +29,7 @@
   const empty = (ic, title, text, acts = '') => `<div class="g-empty"><span class="g-empty-ic" aria-hidden="true"><i class="ti ti-${ic}"></i></span><h3>${title}</h3><p>${text}</p>${acts ? `<div class="g-empty-acts">${acts}</div>` : ''}</div>`;
   const loading = '<div class="g-card sk" role="status" aria-label="Cargando"></div>';
 
-  let G = null, onHome = null, tab = 'tablon', D = {}, replyTo = null, busy = false;
+  let G = null, onHome = null, tab = 'tablon', D = {}, replyTo = null, replyNew = false, busy = false;
   const canAdmin = () => G && (G.rol === 'fundador' || G.rol === 'admin' || N.esAdmin);
   const isFounder = () => G && (G.rol === 'fundador' || N.esAdmin);
   const lim = () => canAdmin() ? LIM.admin : LIM.miembro;
@@ -41,20 +42,25 @@
   };
 
   // ── Rangos ─────────────────────────────────────────────────
-  // Una partida cuenta para quien la publicó y para los miembros cuyo nombre coincide con un jugador.
+  // A qué miembro corresponde cada jugador de un resultado: [cuenta | null, cuenta | null].
+  // Al publicar se pregunta cuando no está claro (datos.cuentas). En los resultados antiguos se reconoce por el nombre,
+  // y a quien lo publicó solo se le cuenta si queda un jugador sin reconocer: publicar una partida ajena no suma.
+  const porNombre = n => (D.mem || []).find(m => KT.norm(m.nombre) === KT.norm(n || ''))?.usuario || null;
+  function cuentasDe(p) {
+    const P = p.datos.players, c = Array.isArray(p.datos.cuentas) ? p.datos.cuentas.slice(0, 2) : null;
+    if (c) return [0, 1].map(k => (D.mem || []).some(m => m.usuario === c[k]) && (k === 0 || c[0] !== c[1]) ? c[k] : null);
+    const r = P.map(x => porNombre(x.name)); if (r[0] && r[0] === r[1]) r[1] = null;
+    if (!r.includes(p.usuario) && (D.mem || []).some(m => m.usuario === p.usuario)) { const k = r.indexOf(null); if (k >= 0) r[k] = p.usuario; }
+    return r;
+  }
   function stats() {
-    const M = D.mem || [], byName = {}, S = {};
-    M.forEach(m => { S[m.usuario] = { pj: 0, g: 0, ev: 0, dist: [] }; byName[KT.norm(m.nombre)] = m.usuario; });
+    const M = D.mem || [], S = {};
+    M.forEach(m => { S[m.usuario] = { pj: 0, g: 0, ev: 0, dist: [] }; });
     const seen = new Set();
     (D.res || []).forEach(p => {
       const d = p.datos; if (!d?.players || d.players.length !== 2) return;
       const id = d.id || p.id; if (seen.has(id)) return; seen.add(id);
-      const who = new Set(); if (S[p.usuario]) who.add(p.usuario);
-      d.players.forEach((pl, k) => {
-        const u = byName[KT.norm(pl.name || '')]; if (!u) return;
-        who.add(u); if (pl.total > d.players[1 - k].total) S[u].g++;
-      });
-      who.forEach(u => S[u].pj++);
+      cuentasDe(p).forEach((u, k) => { if (!S[u]) return; S[u].pj++; if (d.players[k].total > d.players[1 - k].total) S[u].g++; });
     });
     // partidas de ligas, torneos y campañas de la comunidad
     (D.ev || []).forEach(e => e.encuentros.forEach(x => { if (x.pa == null) return;
@@ -72,10 +78,11 @@
 
   // ── Clasificación por resultados ───────────────────────────
   function standings() {
-    const T = {}, row = n => T[KT.norm(n)] || (T[KT.norm(n)] = { n, pj: 0, g: 0, e: 0, d: 0, pf: 0, pc: 0 }), seen = new Set();
+    // un miembro es una sola fila aunque en sus partidas haya usado nombres distintos
+    const T = {}, seen = new Set(), row = (n, u) => { const k = u || 'n:' + KT.norm(n); return T[k] || (T[k] = { n: u ? D.mem.find(m => m.usuario === u).nombre : n, u, pj: 0, g: 0, e: 0, d: 0, pf: 0, pc: 0 }); };
     (D.res || []).filter(p => p.datos?.players?.length === 2).forEach(p => {
       const id = p.datos.id || p.id; if (seen.has(id)) return; seen.add(id);
-      const [a, b] = p.datos.players, A = row(a.name), B = row(b.name);
+      const [a, b] = p.datos.players, [ua, ub] = cuentasDe(p), A = row(a.name, ua), B = row(b.name, ub);
       A.pj++; B.pj++; A.pf += a.total; A.pc += b.total; B.pf += b.total; B.pc += a.total;
       if (a.total === b.total) { A.e++; B.e++; } else if (a.total > b.total) { A.g++; B.d++; } else { B.g++; A.d++; }
     });
@@ -106,11 +113,11 @@
   const counter = (n, max) => `<span class="g-count${n > max ? ' over' : ''}" data-count>${n}/${max}</span>`;
   function postHtml(p, S) {
     const m = (D.mem || []).find(x => x.usuario === p.usuario), role = m ? roleOf(m) : '';
-    const R = p.respuestas || [], open = replyTo === p.id;
+    const R = p.respuestas || [], open = replyTo === p.id, vid = p.texto ? KT.urls(p.texto).find(u => KT.video.embed(u)) : null;
     return `<article class="q-post${p.fijada ? ' pin' : ''}" data-post="${p.id}">
       <header>${N.avatar(p.nombre, p.usuario)}<div class="g-who"><b>${esc(p.nombre)}</b>${rankChip(S[p.usuario])}${role ? `<span class="acc-badge">${role}</span>` : ''}</div>
         ${p.fijada ? '<span class="g-pin"><i class="ti ti-pin"></i> Anuncio</span>' : ''}<small>${fecha(p.creado)}</small></header>
-      ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}${attachHtml(p)}${p.url ? `<img class="ph" src="${esc(p.url)}" alt="Imagen compartida por ${esc(p.nombre)}" loading="lazy" data-pa="zoom">` : ''}
+      ${p.texto ? `<p>${KT.linkify(p.texto)}</p>` : ''}${vid ? KT.video.facade(vid) : ''}${attachHtml(p)}${p.url ? `<img class="ph" src="${esc(p.url)}" alt="Imagen compartida por ${esc(p.nombre)}" loading="lazy" data-pa="zoom">` : ''}
       <footer class="g-acts">
         <button data-pa="reply"><i class="ti ti-message"></i> Responder${R.length ? ` · ${R.length}` : ''}</button>
         <button data-pa="share"><i class="ti ti-share"></i> Compartir</button>
@@ -118,20 +125,46 @@
         ${p.mia || canAdmin() ? '<button data-pa="del" class="warn"><i class="ti ti-trash"></i> Borrar</button>' : ''}
       </footer>
       ${R.length || open ? `<div class="g-replies">
-        ${R.map(r => `<div class="g-reply" data-reply="${r.id}">${N.avatar(r.nombre, r.usuario)}<div><b>${esc(r.nombre)}</b> <small>${fecha(r.creado)}</small><p>${esc(r.texto || '')}</p></div>
+        ${R.map(r => `<div class="g-reply" data-reply="${r.id}">${N.avatar(r.nombre, r.usuario)}<div><b>${esc(r.nombre)}</b> <small>${fecha(r.creado)}</small><p>${KT.linkify(r.texto)}</p></div>
           ${r.mia || canAdmin() ? '<button data-pa="rdel" title="Borrar respuesta" aria-label="Borrar respuesta"><i class="ti ti-x"></i></button>' : ''}</div>`).join('')}
-        ${open ? `<form class="g-rform" data-rform><input name="texto" maxlength="${lim()}" placeholder="Escribe una respuesta…" autocomplete="off" autofocus>${counter(0, lim())}<button class="icon-btn accent" type="submit"><i class="ti ti-send"></i></button></form>` : ''}
+        ${open ? `<form class="g-rform" data-rform><input name="texto" maxlength="${lim()}" placeholder="Escribe una respuesta…" aria-label="Respuesta" autocomplete="off">${counter(0, lim())}<button class="icon-btn accent" type="submit"><i class="ti ti-send"></i></button></form>` : ''}
       </div>` : ''}
     </article>`;
   }
 
   // ── Cabecera y pestañas ────────────────────────────────────
+  // Lo escrito en los formularios (también la foto elegida) y el foco, para que repintar no lo borre
+  const claveForm = f => f.id ? f.id + (f.dataset.tid || '') : (f.matches('[data-rform]') ? 'r:' + f.closest('[data-post]').dataset.post : '');
+  let escrito = {};
+  function borradores() {
+    const F = escrito, a = document.activeElement;                // se guarda también lo de las pestañas que no se ven
+    app.querySelectorAll('form').forEach(f => { const k = claveForm(f); if (!k || k === 't-ed') return;       // la ficha del taller guarda su propio estado
+      F[k] = [...f.elements].filter(x => x.name).map(x => ({ n: x.name, v: x.type === 'file' ? null : x.type === 'checkbox' ? x.checked : x.value, files: x.type === 'file' && x.files.length ? x.files : null })); });
+    let foco = null;
+    if (a && a !== document.body && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { const f = a.closest('form'); foco = { id: a.id, form: f && claveForm(f), n: a.name, s: a.selectionStart, e: a.selectionEnd }; }
+    return { F, foco };
+  }
+  function restaurar({ F, foco }) {
+    const form = k => [...app.querySelectorAll('form')].find(f => claveForm(f) === k);
+    Object.entries(F).forEach(([k, L]) => { const f = form(k); if (!f) return;
+      L.forEach(({ n, v, files }) => { const x = f.elements[n]; if (!x || x instanceof RadioNodeList) return;
+        if (files) { try { x.files = files; } catch { /* navegador antiguo: hay que volver a elegirla */ } }
+        else if (x.type === 'checkbox') x.checked = v;
+        else if (x.type !== 'file' && v !== x.value && (x.tagName !== 'SELECT' || [...x.options].some(o => o.value === v))) { x.value = v; if (x.tagName === 'SELECT' && x.hidden) x.dispatchEvent(new Event('change')); } });
+      const c = f.querySelector('[data-count]'); if (c && f.elements.texto) contar(f.elements.texto); });
+    if (!foco) return;
+    const x = foco.id ? document.getElementById(foco.id) : foco.form && form(foco.form)?.elements[foco.n];
+    if (x && !x.hidden) { x.focus({ preventScroll: true }); try { if (foco.s != null) x.setSelectionRange(foco.s, foco.e); } catch { /* no admite selección */ } }
+  }
+  function contar(t) { const c = t.closest('form')?.querySelector('[data-count]'); if (!c) return; c.textContent = `${t.value.length}/${lim()}`; c.classList.toggle('over', t.value.length > lim()); c.classList.toggle('near', t.value.length > lim() * .9); }
+
   function render() {
     if (!G) return;
-    const M = D.mem, S = stats(), P = D.posts, GA = D.gal, R = D.res;
-    const ctx = { G, D, canAdmin: canAdmin(), run, load, render };
+    const guardado = borradores();
+    const M = D.mem, S = stats(), P = D.posts, R = D.res, TA = D.tra;
+    const ctx = ctxDe();
     const nEv = D.ev ? KT.eventos.count(D) : null;
-    const tabs = [['tablon', 'Tablón', 'messages', P?.length], ['eventos', 'Eventos', 'calendar-event', nEv], ['partidas', 'Partidas', 'swords', R?.length], ['galeria', 'Galería', 'photo', GA?.length], ['miembros', 'Miembros', 'users-group', M?.length]];
+    const tabs = [['tablon', 'Tablón', 'messages', P?.length], ['eventos', 'Eventos', 'calendar-event', nEv], ['partidas', 'Partidas', 'swords', R?.length], ['taller', 'Taller', 'palette', TA?.length || D.gal?.length], ['miembros', 'Miembros', 'users-group', M?.length]];
     const rolTxt = { fundador: 'Fundador', admin: 'Administrador', miembro: 'Miembro', externo: 'Moderando como administrador de la app' }[G.rol];
     const stat = (k, ic, n, label) => `<button class="g-stat" data-gtab="${k}" aria-label="${n ?? 0} ${label}. Ir a la pestaña"><i class="ti ti-${ic}" aria-hidden="true"></i><b>${n ?? '–'}</b><span>${label}</span></button>`;
     app.innerHTML = `<header class="g-hero">
@@ -145,20 +178,23 @@
           </div>
           <div class="g-hero-acts">
             <button class="icon-btn accent" data-g="invite"><i class="ti ti-user-plus" aria-hidden="true"></i> Invitar</button>
-            <button class="icon-btn sq" data-g="refresh" aria-label="Actualizar" title="Actualizar"><i class="ti ti-refresh" aria-hidden="true"></i></button>
+            ${KT.avisos?.bell('icon-btn sq') || ''}<button class="icon-btn sq" data-g="refresh" aria-label="Actualizar" title="Actualizar"><i class="ti ti-refresh" aria-hidden="true"></i></button>
             ${canAdmin() ? '<button class="icon-btn sq" data-g="settings" aria-label="Ajustes de la comunidad" title="Ajustes"><i class="ti ti-settings" aria-hidden="true"></i></button>' : ''}
             ${G.rol === 'fundador' || G.rol === 'externo' ? '' : '<button class="icon-btn sq" data-g="leave" aria-label="Salir de la comunidad" title="Salir de la comunidad"><i class="ti ti-logout" aria-hidden="true"></i></button>'}
           </div>
         </div>
-        <div class="g-stats">${stat('miembros', 'users-group', M?.length, 'Miembros')}${stat('partidas', 'swords', R?.length, 'Partidas')}${stat('eventos', 'calendar-event', nEv, 'Eventos')}${stat('galeria', 'photo', GA?.length, 'Fotos')}</div>
+        <div class="g-stats">${stat('miembros', 'users-group', M?.length, 'Miembros')}${stat('partidas', 'swords', R?.length, 'Partidas')}${stat('eventos', 'calendar-event', nEv, 'Eventos')}${TA === null ? stat('taller', 'photo', D.gal?.length, 'Fotos') : stat('taller', 'palette', TA?.length, 'Trabajos')}</div>
       </header>
       <div class="m-tabs g-tabs" role="tablist" aria-label="Secciones de la comunidad">${tabs.map(([k, v, ic, n]) => `<button role="tab" id="gt-${k}" aria-selected="${tab === k}" aria-controls="g-panel" tabindex="${tab === k ? 0 : -1}" class="${tab === k ? 'on' : ''}" data-gtab="${k}"><i class="ti ti-${ic}" aria-hidden="true"></i> ${v}${n ? ` <span>${n}</span>` : ''}</button>`).join('')}</div>
       <div class="g-lay">
-        <div class="g-main" id="g-panel" role="tabpanel" aria-labelledby="gt-${tab}">${tab === 'tablon' ? boardHtml(S) : tab === 'eventos' ? KT.eventos.html(ctx) : tab === 'partidas' ? gamesHtml(S) : tab === 'galeria' ? galleryHtml() : membersHtml(S)}</div>
+        <div class="g-main" id="g-panel" role="tabpanel" aria-labelledby="gt-${tab}">${tab === 'tablon' ? boardHtml(S) : tab === 'eventos' ? KT.eventos.html(ctx) : tab === 'partidas' ? gamesHtml(S) : tab === 'taller' ? KT.taller.html(ctx) : membersHtml(S)}</div>
         <aside class="g-side" aria-label="Resumen de la comunidad">${sideHtml(S)}</aside>
       </div>`;
-    bindForms();
+    bindForms(); restaurar(guardado);
+    if (tab === 'taller') KT.taller.after();
+    if (replyNew) { replyNew = false; app.querySelector('[data-rform] input')?.focus({ preventScroll: true }); }
   }
+  const ctxDe = () => ({ G, D, canAdmin: canAdmin(), lim: lim(), run, load, render, sueltas: galleryHtml });
 
   // ── Resumen lateral ────────────────────────────────────────
   // Cada tarjeta se oculta en la pestaña que ya enseña lo mismo.
@@ -192,13 +228,16 @@
     if (st.length && tab !== 'partidas') out.push(`<section class="g-card"><h2><i class="ti ti-trophy" aria-hidden="true"></i> Clasificación</h2>
         <ol class="g-top">${st.slice(0, 3).map((r, k) => `<li><span class="pos" aria-hidden="true">${k + 1}</span><span class="n">${esc(r.n)}</span><span class="v">${pl(r.g, 'victoria', 'victorias')} · ${r.pj} PJ</span></li>`).join('')}</ol>
         <button class="icon-btn wide" data-gtab="partidas">Ver la clasificación completa</button></section>`);
-    if (D.gal?.length && tab !== 'galeria') out.push(`<section class="g-card"><h2><i class="ti ti-photo" aria-hidden="true"></i> Últimas fotos<span>${D.gal.length}</span></h2>
-        <div class="g-pics">${D.gal.slice(0, 6).map(p => `<button data-ph="${p.id}" aria-label="Abrir la foto de ${esc(p.nombre)}"><img src="${esc(p.url)}" alt="" loading="lazy"></button>`).join('')}</div></section>`);
+    if (D.tra?.length && tab !== 'taller') out.push(`<section class="g-card"><h2><i class="ti ti-palette" aria-hidden="true"></i> Del taller<span>${D.tra.length}</span></h2>
+        <div class="g-pics">${D.tra.slice(0, 6).filter(t => t.fotos.length).map(t => `<button data-g="trabajo" data-id="${t.id}" aria-label="Abrir ${esc(t.titulo)}, de ${esc(t.nombre)}"><img src="${esc(t.fotos[0].miniUrl)}" alt="" loading="lazy"></button>`).join('')}</div></section>`);
+    else if (D.gal?.length && tab !== 'taller') out.push(`<section class="g-card"><h2><i class="ti ti-photo" aria-hidden="true"></i> Últimas fotos<span>${D.gal.length}</span></h2>
+        <div class="g-pics">${D.gal.slice(0, 6).map(p => `<button data-ph="${p.id}" aria-label="Abrir la foto de ${esc(p.nombre)}"><img src="${esc(p.miniUrl)}" alt="" loading="lazy"></button>`).join('')}</div></section>`);
     if (tab !== 'miembros') out.push(`<section class="g-card"><h2><i class="ti ti-users-group" aria-hidden="true"></i> Miembros<span>${D.mem.length}</span></h2>
         <button class="g-faces" data-gtab="miembros" aria-label="Ver los ${D.mem.length} miembros">${D.mem.slice(0, 8).map(m => N.avatar(m.nombre, m.usuario)).join('')}${D.mem.length > 8 ? `<span>+${D.mem.length - 8}</span>` : D.mem.length === 1 ? '<span>De momento solo estás tú</span>' : ''}</button></section>`);
     if (G.rol !== 'externo') out.push(`<section class="g-card"><h2><i class="ti ti-key" aria-hidden="true"></i> Código de invitación</h2>
         <div class="g-inv"><span class="q-code" title="Código para unirse">${esc(G.codigo)}</span><button class="icon-btn" data-g="copy" aria-label="Copiar el código" title="Copiar el código"><i class="ti ti-copy" aria-hidden="true"></i></button></div>
-        <p class="g-card-note">Quien lo escriba en Comunidad → «Unirme con código» entra en ${esc(G.nombre)}.</p></section>`);
+        <button class="icon-btn wide" data-g="link"><i class="ti ti-link" aria-hidden="true"></i> Copiar el enlace de invitación</button>
+        <p class="g-card-note">Quien abra el enlace podrá unirse sin escribir nada. El código sirve para dictarlo de palabra.</p></section>`);
     return out.join('');
   }
 
@@ -210,7 +249,7 @@
       ['messages', A ? 'Escribe la bienvenida' : 'Preséntate en el tablón', A ? 'Un anuncio fijado con las normas' : 'Cuenta qué comandos juegas', D.posts.some(p => A || p.mia), 'data-g="write"'],
       A ? ['calendar-plus', 'Convoca el primer evento', 'Quedada, liga o torneo', (D.ev || []).length > 0, 'data-g="newevent"'] : ['calendar-event', 'Apúntate a un evento', 'Mira el calendario', (D.ev || []).some(e => e.asistencias.some(a => a.usuario === N.user.id)), 'data-gtab="eventos"'],
       ['swords', 'Publica una partida', 'Cuenta para tu rango', (D.res || []).length > 0, 'data-gtab="partidas"'],
-      ['photo-plus', 'Sube una foto', 'De la mesa o de tus miniaturas', (D.gal || []).length > 0, 'data-gtab="galeria"'],
+      ['palette', 'Enseña una miniatura', 'Con lo que has usado para pintarla', (D.tra || []).length > 0 || (D.gal || []).length > 0, 'data-gtab="taller"'],
     ], done = steps.filter(x => x[3]).length;
     if (done === steps.length) return '';
     return `<section class="g-guide" aria-labelledby="g-guide-t"><div class="g-guide-hd"><h2 id="g-guide-t">Primeros pasos</h2><span>${done} de ${steps.length}</span><button data-g="guide-x" aria-label="Ocultar los primeros pasos" title="Ocultar"><i class="ti ti-x" aria-hidden="true"></i></button></div>
@@ -253,14 +292,13 @@
   function gamesHtml(S) {
     const R = D.res, st = standings(), H = (KT.store.get('historial', []) || []).slice(0, 12);
     const seen = new Set(), list = (R || []).filter(p => { const id = p.datos?.id || p.id; if (!p.datos?.players || seen.has(id)) return false; seen.add(id); return true; });
-    const byName = {}; (D.mem || []).forEach(m => { byName[KT.norm(m.nombre)] = m.usuario; });
     return `${KT.directo.listHtml(D.live)}${H.length ? `<form class="m-form" id="rf"><div class="m-row"><select class="m-in" name="res" style="flex:1 1 240px" aria-label="Partida de mi historial">${H.map(r => `<option value="${esc(r.id)}">${esc(r.players[0].name)} ${r.players[0].total}–${r.players[1].total} ${esc(r.players[1].name)} · ${new Date(r.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</option>`).join('')}</select>
         <button class="icon-btn accent" type="submit"><i class="ti ti-trophy"></i> Publicar este resultado</button></div></form>` : ''}
       ${R == null ? loading : !st.length ? empty('swords', 'Aún no hay partidas', H.length ? 'Elige arriba una partida de tu historial y publícala: entra en la clasificación y suma para el rango de los dos jugadores.' : 'Juega una partida con la app y, al terminar, publícala aquí. Entrará en la clasificación y sumará para vuestro rango. Si la marcas como visible, la comunidad podrá seguirla en directo.',
           '<a class="icon-btn accent" href="partida.html"><i class="ti ti-swords" aria-hidden="true"></i> Empezar una partida</a>' + (canAdmin() ? '<button class="icon-btn" data-g="newevent"><i class="ti ti-trophy" aria-hidden="true"></i> Montar una liga</button>' : '')) : `
       <div class="m-sec"><i class="ti ti-trophy"></i> Clasificación</div>
       <div class="m-scroll"><table class="m-tab"><thead><tr><th>#</th><th>Jugador</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>PV+</th><th>PV−</th><th>Dif</th></tr></thead><tbody>
-        ${st.map((r, k) => `<tr class="${k === 0 ? 'lead' : ''}"><td>${k + 1}</td><td class="n">${esc(r.n)} ${rankChip(S[byName[KT.norm(r.n)]])}</td><td>${r.pj}</td><td class="pts">${r.g}</td><td>${r.e}</td><td>${r.d}</td><td>${r.pf}</td><td>${r.pc}</td><td>${r.pf - r.pc > 0 ? '+' : ''}${r.pf - r.pc}</td></tr>`).join('')}</tbody></table></div>
+        ${st.map((r, k) => `<tr class="${k === 0 ? 'lead' : ''}"><td>${k + 1}</td><td class="n">${esc(r.n)} ${rankChip(S[r.u])}</td><td>${r.pj}</td><td class="pts">${r.g}</td><td>${r.e}</td><td>${r.d}</td><td>${r.pf}</td><td>${r.pc}</td><td>${r.pf - r.pc > 0 ? '+' : ''}${r.pf - r.pc}</td></tr>`).join('')}</tbody></table></div>
       <div class="m-sec"><i class="ti ti-history"></i> Resultados <span>${list.length}</span></div>
       ${list.map(p => `<article class="q-post g-game" data-res="${p.id}"><header><small>${p.datos.date ? dia(p.datos.date) : fecha(p.creado)}${p.datos.crit ? ' · ' + esc(p.datos.crit) : ''} · publicado por ${esc(p.nombre)}</small></header>
         ${resHtml(p.datos)}
@@ -289,27 +327,30 @@
     </div>`, 'flag-3');
   }
 
-  // ── Galería ────────────────────────────────────────────────
+  // ── Fotos sueltas (dentro del Taller) ──────────────────────
   function galleryHtml() {
     const GA = D.gal;
-    return `<form class="m-form" id="gf" aria-label="Subir fotos a la galería"><div class="g-drop">
+    return `<form class="m-form" id="gf" aria-label="Subir fotos sueltas"><div class="g-drop">
         <i class="ti ti-photo-plus" aria-hidden="true"></i>
-        <input class="m-in" name="files" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Fotos (hasta 6)">
+        <input class="m-in" name="files" type="file" accept="image/*" multiple aria-label="Fotos (hasta 6)">
         <input class="m-in" name="texto" maxlength="${lim()}" placeholder="Pie de foto (opcional)" aria-label="Pie de foto" style="flex:2 1 240px">
-        <button class="icon-btn accent" type="submit"><i class="ti ti-upload" aria-hidden="true"></i> Subir a la galería</button></div>
-        <small class="g-note" style="margin:0">Hasta 6 fotos a la vez. Las fotos adjuntas a mensajes del tablón también aparecen aquí.</small></form>
-      ${GA == null ? loading : !GA.length ? `<div style="margin-top:12px">${empty('photo', 'La galería está vacía', 'Sube fotos de vuestras mesas, de las partidas y de las miniaturas recién pintadas. Cualquier miembro puede compartirlas después en redes.')}</div>`
-        : `<div class="g-grid">${GA.map(p => `<button class="g-thumb" data-ph="${p.id}" aria-label="Foto de ${esc(p.nombre)}${p.texto ? ': ' + esc(p.texto) : ''}"><img src="${esc(p.url)}" alt="" loading="lazy"><span>${esc(p.nombre)}</span></button>`).join('')}</div>`}`;
+        <button class="icon-btn accent" type="submit"><i class="ti ti-upload" aria-hidden="true"></i> Subir</button></div>
+        <small class="g-note" style="margin:0">Para fotos de la mesa o de las partidas, hasta 6 a la vez. Las de tus miniaturas quedan mejor en una ficha. Aquí salen también las fotos del tablón.</small></form>
+      ${GA == null ? loading : !GA.length ? `<div style="margin-top:12px">${empty('photo', 'No hay fotos sueltas', 'Sube fotos de vuestras mesas y de las partidas. Cualquier miembro puede compartirlas después en redes.')}</div>`
+        : `<div class="g-grid">${GA.map(p => `<button class="g-thumb" data-ph="${p.id}" aria-label="Foto de ${esc(p.nombre)}${p.texto ? ': ' + esc(p.texto) : ''}"><img src="${esc(p.miniUrl)}" alt="" loading="lazy" decoding="async"><span>${esc(p.nombre)}</span></button>`).join('')}</div>`}`;
   }
   function photoModal(p) {
-    const close = KT.modal(`Foto de ${esc(p.nombre)}`, `<div class="g-photo"><img src="${esc(p.url)}" alt="">
+    const close = KT.modal(`Foto de ${esc(p.nombre)}`, `<div class="g-photo"><button type="button" class="g-zoom" data-pm="zoom" aria-label="Ampliar la foto"><img src="${esc(p.url)}" alt="Foto de ${esc(p.nombre)}${p.texto ? ': ' + esc(p.texto) : ''}"></button>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}<small>${fecha(p.creado)}${p.galeria ? '' : ' · publicada en el tablón'}</small>
-      <div class="usr-row"><button class="icon-btn accent" data-pm="share"><i class="ti ti-share"></i> Compartir</button><a class="icon-btn" href="${esc(p.url)}" target="_blank" rel="noopener"><i class="ti ti-maximize"></i> Abrir</a>
+      <div class="usr-row"><button class="icon-btn accent" data-pm="share"><i class="ti ti-share"></i> Compartir</button><button class="icon-btn" data-pm="zoom"><i class="ti ti-maximize"></i> Ampliar</button>
+        ${p.mia && p.galeria && Array.isArray(D.tra) ? '<button class="icon-btn" data-pm="ficha"><i class="ti ti-palette"></i> Crear ficha con esta foto</button>' : ''}
         ${p.mia || canAdmin() ? '<button class="icon-btn acc-del" data-pm="del"><i class="ti ti-trash"></i> Borrar</button>' : ''}</div></div>`, 'photo');
     const box = document.querySelector('.cmdk-back.on:last-of-type .cmdk-list');
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'); if (!b) return;
-      if (b.dataset.pm === 'share') { close(); KT.share.photo(p.url, [p.texto, `📷 ${G.nombre} · Kill Zone`].filter(Boolean).join('\n')); }
+      if (b.dataset.pm === 'zoom') { const L = tab === 'taller' ? D.gal : [p], i = Math.max(0, L.findIndex(x => x.id === p.id)); close(); KT.visor(L.map(x => ({ url: x.url, alt: `Foto de ${x.nombre}${x.texto ? ': ' + x.texto : ''}` })), i); }
+      else if (b.dataset.pm === 'ficha') { close(); if (tab !== 'taller') goTab('taller'); KT.taller.nuevo(ctxDe(), p); }
+      else if (b.dataset.pm === 'share') { close(); KT.share.photo(p.url, [p.texto, `📷 ${G.nombre} · Kill Zone`].filter(Boolean).join('\n')); }
       else if (confirm('¿Borrar esta foto?')) { close(); run(async () => { await N.borrarPublicacion(p); await load(); }, 'Foto borrada'); }
     });
   }
@@ -351,13 +392,17 @@
       run(async () => { await N.darDistincion(G.id, m.usuario, { titulo: f.get('titulo'), tipo: f.get('tipo'), fecha: f.get('fecha') }); close(); await load(); }, 'Distinción concedida'); });
   }
   function settingsModal() {
+    const otros = (D.mem || []).filter(m => m.usuario !== G.creador);
     const close = KT.modal('Ajustes de la comunidad', `<form class="acc-form" id="sf" style="padding:6px 4px">
       <label>Nombre<input name="n" maxlength="40" required value="${esc(G.nombre)}"></label>
       <label>Descripción <small class="acc-hint">Opcional, hasta 300 caracteres: dónde y cuándo jugáis, normas…</small><input name="d" maxlength="300" value="${esc(G.descripcion || '')}"></label>
       <button class="icon-btn accent" type="submit"><i class="ti ti-device-floppy"></i> Guardar</button>
       <div class="acc-danger"><div><b style="color:var(--text)">Código de invitación: ${esc(G.codigo)}</b><small>Si lo cambias, el anterior deja de servir. Los miembros actuales no se ven afectados.</small></div>
         <button class="icon-btn" type="button" data-sm="code"><i class="ti ti-refresh"></i> Código nuevo</button></div>
-      ${isFounder() ? `<div class="acc-danger"><div><b>Borrar la comunidad</b><small>Se borran el tablón, la galería, los resultados y las distinciones.</small></div><button class="icon-btn acc-del" type="button" data-sm="del"><i class="ti ti-trash"></i> Borrar</button></div>` : ''}
+      ${isFounder() && otros.length ? `<div class="acc-danger acc-soft"><div><b style="color:var(--text)">Traspasar la comunidad</b><small>Quien elijas pasa a ser el fundador. ${G.rol === 'fundador' ? 'Tú sigues como administrador y ya podrás salir si quieres.' : 'El fundador actual sigue como administrador.'}</small>
+          <select class="m-in" name="nuevo" aria-label="Nuevo fundador"><option value="">Elige a un miembro</option>${otros.map(m => `<option value="${m.usuario}">${esc(m.nombre)}${m.rol === 'admin' ? ' (administrador)' : ''}</option>`).join('')}</select></div>
+        <button class="icon-btn" type="button" data-sm="pasar"><i class="ti ti-user-shield"></i> Traspasar</button></div>` : ''}
+      ${isFounder() ? `<div class="acc-danger"><div><b>Borrar la comunidad</b><small>Se borran el tablón, el taller, todas las fotos, los resultados y las distinciones.</small></div><button class="icon-btn acc-del" type="button" data-sm="del"><i class="ti ti-trash"></i> Borrar</button></div>` : ''}
     </form>`, 'settings');
     const f = $('#sf');
     f.addEventListener('submit', e => { e.preventDefault(); const d = new FormData(f);
@@ -365,6 +410,10 @@
     f.addEventListener('click', e => {
       const b = e.target.closest('[data-sm]'); if (!b) return;
       if (b.dataset.sm === 'code') { if (confirm('¿Generar un código nuevo? El actual dejará de servir.')) run(async () => { const c = await N.nuevoCodigo(G.id); G = { ...G, codigo: c }; close(); render(); return c; }, c => `Código nuevo: ${esc(c)}`); }
+      else if (b.dataset.sm === 'pasar') {
+        const m = otros.find(x => x.usuario === f.nuevo.value); if (!m) { KT.toast('Elige a quién se la pasas', { type: 'err' }); f.nuevo.focus(); return; }
+        if (confirm(`¿Traspasar «${G.nombre}» a ${m.nombre}? Será el fundador, y solo esa persona podrá devolverte el puesto.`)) run(async () => { await N.traspasar(G.id, m.usuario); G = { ...G, creador: m.usuario, rol: G.rol === 'fundador' ? 'admin' : G.rol }; close(); await load(['mem']); }, `${esc(m.nombre)} es ahora el fundador`);
+      }
       else { const t = prompt(`Se borrará «${G.nombre}» con todo su contenido. Escribe el nombre de la comunidad para confirmar:`); if (t == null) return;
         if (KT.norm(t.trim()) !== KT.norm(G.nombre)) { KT.toast('El nombre no coincide: no se ha borrado nada', { type: 'err' }); return; }
         run(async () => { await N.borrarGrupo(G.id); close(); exit(); }, 'Comunidad borrada'); }
@@ -389,28 +438,54 @@
         else if (k === 'banda') { const r = (KT.store.get('rosters', []) || []).find(x => x.id === f.band.value); if (!r) return; pub.datos = { ...r }; delete pub.datos.owner; }
         else if (k === 'comando') { const c = KTC.list().find(x => x.f.id === f.cmd.value); if (!c) return; pub.datos = KTC.pack(c.f); }
         else if (!texto) { KT.toast('Escribe un mensaje o adjunta algo', { type: 'err' }); return; }
-        run(async () => { await N.publicar(G.id, pub); await load(); }, pub.fijada ? 'Anuncio publicado' : 'Publicado');
+        const enviar = () => run(async () => { await N.publicar(G.id, pub); f.reset(); await load(k === 'resultado' ? ['posts', 'res'] : k === 'imagen' ? ['posts', 'gal'] : ['posts']); }, pub.fijada ? 'Anuncio publicado' : 'Publicado');
+        if (k === 'resultado') quienJugo(pub.datos, enviar); else enviar();
       });
     }
     const rf = $('#rf');
     // los resultados publicados desde aquí llevan galeria:true para no llenar el tablón
     if (rf) rf.addEventListener('submit', e => { e.preventDefault(); const d = resData(rf.res.value); if (!d) return;
       if ((D.res || []).some(p => (p.datos?.id || '') === d.id)) { KT.toast('Esa partida ya está publicada en la comunidad', { type: 'err' }); return; }
-      run(async () => { await N.publicar(G.id, { tipo: 'resultado', datos: d, galeria: true }); await load(); }, 'Resultado publicado'); });
+      quienJugo(d, () => run(async () => { await N.publicar(G.id, { tipo: 'resultado', datos: d, galeria: true }); await load(['res']); }, 'Resultado publicado')); });
     const gf = $('#gf');
-    if (gf) gf.addEventListener('submit', e => { e.preventDefault(); const files = [...gf.files.files].slice(0, 6), texto = gf.texto.value.trim();
+    if (gf) gf.addEventListener('submit', e => { e.preventDefault(); const files = [...gf.files.files].slice(0, 6), texto = gf.texto.value.trim(), btn = gf.querySelector('[type=submit]');
       if (!files.length) { KT.toast('Elige una o varias fotos', { type: 'err' }); return; }
-      run(async () => { for (const file of files) await N.publicar(G.id, { tipo: 'imagen', file, texto, galeria: true }); await load(); }, files.length > 1 ? `${files.length} fotos subidas` : 'Foto subida'); });
-    const r = app.querySelector('[data-rform] input'); if (r) r.focus();
+      run(async () => {
+        let k = 0;
+        try { for (; k < files.length; k++) { btn.innerHTML = `<i class="ti ti-loader-2" aria-hidden="true"></i> ${k + 1} de ${files.length}…`; btn.disabled = true; await N.publicar(G.id, { tipo: 'imagen', file: files[k], texto, galeria: true }); } }
+        catch (err) {                                          // las que ya se han subido no se repiten: solo quedan elegidas las que faltan
+          const q = new DataTransfer(); files.slice(k).forEach(x => q.items.add(x)); gf.files.files = q.files; await load(['gal']).catch(() => {});
+          throw new Error((k ? `Se han subido ${k} de ${files.length}. Pulsa «Subir» para seguir con las demás. ` : '') + err.message);
+        }
+        gf.reset(); await load(['gal']);
+        KT.toast(files.length > 1 ? `${files.length} fotos subidas` : 'Foto subida', { type: 'ok' });
+      }); });
   }
+  // Antes de publicar un resultado: si algún jugador no se reconoce por su nombre, se pregunta quién es
+  function quienJugo(d, seguir) {
+    const r = d.players.map(p => porNombre(p.name)), yo = N.user.id; if (r[0] && r[0] === r[1]) r[1] = null;
+    if (r[0] && r[1]) { d.cuentas = r; seguir(); return; }
+    if (!r.includes(yo) && (D.mem || []).some(m => m.usuario === yo)) r[r.indexOf(null)] = yo;
+    const sel = k => `<label>${esc(d.players[k].name)}<select class="m-in" name="c${k}"><option value="">No está en la comunidad</option>${(D.mem || []).map(m => `<option value="${m.usuario}"${m.usuario === r[k] ? ' selected' : ''}>${esc(m.nombre)}${m.usuario === yo ? ' (tú)' : ''}</option>`).join('')}</select></label>`;
+    const close = KT.modal('¿Quién jugó?', `<form class="acc-form" id="qf" style="padding:6px 4px">${resHtml(d)}${sel(0)}${sel(1)}
+      <small class="acc-hint">La partida suma un punto de rango a los miembros que indiques.</small>
+      <button class="icon-btn accent" type="submit"><i class="ti ti-trophy"></i> Publicar</button></form>`, 'users');
+    $('#qf').addEventListener('submit', e => { e.preventDefault(); const c = [e.target.c0.value || null, e.target.c1.value || null];
+      if (c[0] && c[0] === c[1]) { KT.toast('Elige dos personas distintas', { type: 'err' }); return; }
+      d.cuentas = c; close(); seguir(); });
+  }
+  const enlaceInv = () => location.href.replace(/[#?].*$/, '') + '?c=' + G.codigo;
   const resData = id => { const r = (KT.store.get('historial', []) || []).find(x => x.id === id); return r ? { id: r.id, date: r.date, zone: r.zone, crit: r.crit, players: r.players.map(p => ({ name: p.name, faction: p.faction, total: p.total, vp: p.vp })) } : null; };
 
   // ── Datos ──────────────────────────────────────────────────
-  async function load() {
-    const [posts, gal, res, mem, dist, ev, live, camps] = await Promise.all([N.tablon(G.id), N.galeria(G.id), N.resultados(G.id), N.miembros(G.id), N.distinciones(G.id), N.eventos(G.id), N.directos(G.id), N.campanas(G.id)]);
-    D = { posts, gal, res, mem, dist, ev, live, camps }; render();
+  // Sin argumento carga todo; con una lista, solo esas partes: posts, gal, res, mem, dist, ev, live, camps, tra
+  const PARTES = { posts: 'tablon', tra: 'trabajos', gal: 'galeria', res: 'resultados', mem: 'miembros', dist: 'distinciones', ev: 'eventos', live: 'directos', camps: 'campanas' };
+  async function load(solo) {
+    const g = G.id, K = Array.isArray(solo) ? solo : Object.keys(PARTES), R = await Promise.all(K.map(k => N[PARTES[k]](g)));
+    if (!G || G.id !== g) return;                               // se ha cambiado de comunidad mientras cargaba
+    K.forEach((k, i) => { D[k] = R[i]; }); render();
   }
-  function exit() { G = null; D = {}; replyTo = null; onHome?.(); }
+  function exit() { G = null; D = {}; replyTo = null; escrito = {}; KT.taller.limpiar(); onHome?.(); }
   // la lista «En directo» se refresca sola mientras se mira la pestaña Partidas
   setInterval(async () => {
     if (!G || tab !== 'partidas' || document.hidden || busy || app.contains(document.activeElement) && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -421,48 +496,52 @@
   app.addEventListener('input', e => {
     if (!G) return;
     const t = e.target; if (t.name !== 'texto') return;
-    const c = t.closest('form')?.querySelector('[data-count]'); if (!c) return;
-    c.textContent = `${t.value.length}/${lim()}`; c.classList.toggle('over', t.value.length > lim()); c.classList.toggle('near', t.value.length > lim() * .9);
+    contar(t);
   });
   app.addEventListener('submit', e => {
     if (!G) return;
     const f = e.target.closest('[data-rform]'); if (!f) return;
     e.preventDefault();
     const texto = f.texto.value.trim(), id = f.closest('[data-post]').dataset.post; if (!texto) return;
-    run(async () => { await N.publicar(G.id, { tipo: 'mensaje', texto, respuesta_a: id }); replyTo = null; await load(); });
+    run(async () => { await N.publicar(G.id, { tipo: 'mensaje', texto, respuesta_a: id }); f.reset(); replyTo = null; await load(['posts']); });
   });
   // Cambia de pestaña y deja el foco en ella (para teclado y lectores de pantalla)
   function goTab(k) {
+    if (k !== tab && !KT.taller.puedeSalir()) return;
+    if (k === 'taller') KT.taller.reset();
     tab = k; replyTo = null; KT.eventos.reset(); render();
     const b = $('#gt-' + k); if (b) { b.focus({ preventScroll: true }); if (b.getBoundingClientRect().top < 0 || b.getBoundingClientRect().top > innerHeight - 120) b.scrollIntoView({ block: 'start' }); }
   }
   app.addEventListener('keydown', e => {
     if (!G || e.target.getAttribute?.('role') !== 'tab') return;
-    const K = ['tablon', 'eventos', 'partidas', 'galeria', 'miembros'], i = K.indexOf(tab);
+    const K = ['tablon', 'eventos', 'partidas', 'taller', 'miembros'], i = K.indexOf(tab);
     const to = e.key === 'ArrowRight' ? K[(i + 1) % K.length] : e.key === 'ArrowLeft' ? K[(i + K.length - 1) % K.length] : e.key === 'Home' ? K[0] : e.key === 'End' ? K[K.length - 1] : null;
     if (to) { e.preventDefault(); goTab(to); }
   });
   app.addEventListener('click', e => {
     if (!G) return;
-    const t = e.target.closest('[data-g], [data-gtab], [data-pa], [data-ra], [data-ma], [data-ph], [data-ev], [data-live], [data-camp]'); if (!t) return;
+    const t = e.target.closest('[data-g], [data-gtab], [data-pa], [data-ra], [data-ma], [data-ph], [data-ev], [data-live], [data-camp], [data-t]'); if (!t) return;
     const d = t.dataset;
     if (d.gtab) { goTab(d.gtab); return; }
-    if (d.ev) { KT.eventos.click(t, { G, D, canAdmin: canAdmin(), run, load, render }); return; }
+    if (d.t) { KT.taller.click(t, ctxDe()); return; }
+    if (d.ev) { KT.eventos.click(t, ctxDe()); return; }
     if (d.ph) { const p = D.gal.find(x => x.id === d.ph); if (p) photoModal(p); return; }
     if (d.live) { const x = (D.live || []).find(y => y.usuario === d.live); if (x) KT.directo.watch(G.id, x); return; }
     if (d.camp) { const c = (D.camps || []).find(y => y.usuario + '|' + y.id === d.camp); if (c) campModal(c); return; }
     if (d.g) {
       e.preventDefault();
-      if (d.g === 'home') exit();
-      else if (d.g === 'refresh') run(load, 'Actualizado');
+      if (d.g === 'home') { if (KT.taller.puedeSalir()) exit(); }
+      else if (d.g === 'refresh') { KT.taller.olvidar(); KT.avisos?.refresh(); run(load, 'Actualizado'); }
       else if (d.g === 'copy') navigator.clipboard?.writeText(G.codigo).then(() => KT.toast(`Código ${esc(G.codigo)} copiado`, { type: 'ok' }), () => KT.toast(`El código es ${esc(G.codigo)}`));
+      else if (d.g === 'link') navigator.clipboard?.writeText(enlaceInv()).then(() => KT.toast('Enlace de invitación copiado', { type: 'ok' }), () => prompt('Copia el enlace:', enlaceInv()));
       else if (d.g === 'write') { if (tab !== 'tablon') goTab('tablon'); const ta = $('#pf-t'); if (ta) { ta.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); ta.focus({ preventScroll: true }); } }
-      else if (d.g === 'event') { goTab('eventos'); KT.eventos.open(d.id); render(); }
-      else if (d.g === 'newevent') { goTab('eventos'); KT.eventos.nuevo({ G, D, canAdmin: canAdmin(), run, load, render }); }
+      else if (d.g === 'event') { goTab('eventos'); if (tab === 'eventos') { KT.eventos.open(d.id); render(); } }
+      else if (d.g === 'trabajo') { goTab('taller'); KT.taller.open(d.id); render(); }
+      else if (d.g === 'newevent') { goTab('eventos'); if (tab === 'eventos') KT.eventos.nuevo(ctxDe()); }
       else if (d.g === 'guide-x') { KT.store.set('grupo.guia.' + G.id, 1); render(); }
       else if (d.g === 'settings') settingsModal();
       else if (d.g === 'leave') { if (confirm(`¿Salir de «${G.nombre}»?`)) run(async () => { await N.salirGrupo(G.id); exit(); }); }
-      else if (d.g === 'invite') { const url = location.href.replace(/[#?].*$/, ''); KT.share.open({ title: G.nombre, text: `Únete a «${G.nombre}» en Kill Zone:\n${url}\nEntra en Comunidad → Unirme con código → ${G.codigo}` }); }
+      else if (d.g === 'invite') KT.share.open({ title: G.nombre, text: `Únete a «${G.nombre}» en Kill Zone:\n${enlaceInv()}` });
       return;
     }
     if (d.ra) {
@@ -482,8 +561,8 @@
     }
     // acciones de una publicación del tablón
     const art = t.closest('[data-post]'), p = D.posts.find(x => x.id === art.dataset.post); if (!p) return;
-    if (d.pa === 'reply') { replyTo = replyTo === p.id ? null : p.id; render(); }
-    else if (d.pa === 'pin') run(async () => { await N.fijar(p.id, !p.fijada); await load(); }, p.fijada ? 'Anuncio soltado' : 'Fijado como anuncio');
+    if (d.pa === 'reply') { replyTo = replyTo === p.id ? null : p.id; replyNew = !!replyTo; render(); }
+    else if (d.pa === 'pin') run(async () => { await N.fijar(p.id, !p.fijada); await load(['posts']); }, p.fijada ? 'Anuncio soltado' : 'Fijado como anuncio');
     else if (d.pa === 'del') { if (confirm(`¿Borrar esta publicación${p.respuestas.length ? ' y sus respuestas' : ''}?`)) run(async () => { await N.borrarPublicacion(p); await load(); }); }
     else if (d.pa === 'rdel') { const r = p.respuestas.find(x => x.id === t.closest('[data-reply]').dataset.reply); if (r && confirm('¿Borrar esta respuesta?')) run(async () => { await N.borrarPublicacion(r); await load(); }); }
     else if (d.pa === 'zoom') photoModal({ ...p, galeria: false });
@@ -505,10 +584,22 @@
     }
   });
 
+  // Tras abrir desde un aviso: ir al mensaje del tablón
+  function irAMensaje(id) {
+    const x = app.querySelector(`[data-post="${CSS.escape(id)}"]`);
+    if (!x) { KT.toast('Ese mensaje ya no está en el tablón'); return; }
+    x.scrollIntoView({ block: 'center' }); KT.flash(x);
+  }
   KT.grupo = {
     get active() { return !!G; },
-    open(g, home, ev) { G = g; onHome = home; tab = ev ? 'eventos' : 'tablon'; D = {}; replyTo = null; KT.eventos.reset(); if (ev) KT.eventos.open(ev); render(); run(load); },
-    close() { G = null; D = {}; },
+    // a: { e: evento, t: trabajo, p: mensaje, ver: pestaña }
+    open(g, home, a) {
+      a = a || {}; G = g; onHome = home; D = {}; replyTo = null; escrito = {}; KT.eventos.reset(); KT.taller.limpiar();
+      tab = a.e ? 'eventos' : a.t ? 'taller' : ['eventos', 'partidas', 'taller', 'miembros'].includes(a.ver) ? a.ver : 'tablon';
+      if (a.e) KT.eventos.open(a.e); if (a.t) KT.taller.open(a.t);
+      render(); run(load).then(() => { if (a.p && G === g) irAMensaje(a.p); });
+    },
+    close() { G = null; D = {}; escrito = {}; KT.taller.limpiar(); },
     render, emblem, empty,
   };
 })();

@@ -732,3 +732,375 @@ grant select on public.comandos to anon, authenticated;
 grant delete on public.comandos to authenticated;
 revoke execute on function public.publicar_comando(text, text, jsonb) from public, anon;
 grant execute on function public.publicar_comando(text, text, jsonb) to authenticated;
+
+-- ============================================================
+--  Comunidad · fase 4 (v8): taller de pintura, avisos, invitación con enlace y traspaso
+--  · trabajos             ficha de un trabajo de pintura (sustituye a las fotos sueltas de la galería)
+--  · trabajo_fotos        hasta 10 fotos por ficha; la primera es la portada. «mini» es la miniatura de la rejilla
+--  · trabajo_enlaces      productos, vídeos y guías enlazados (solo https)
+--  · trabajo_marcas       «me gusta» (lo ven todos) y «guardado» (solo lo ve quien lo guarda)
+--  · trabajo_comentarios  comentarios de una ficha, con el mismo límite de texto que el tablón
+--  · avisos               lo que ha pasado y te interesa: los crean solos los disparadores de abajo
+--  La ficha se guarda entera con guardar_trabajo(): o se guarda todo o no se guarda nada.
+-- ============================================================
+alter table public.publicaciones add column if not exists mini text;
+
+create table if not exists public.trabajos (
+  id uuid primary key default gen_random_uuid(),
+  grupo uuid not null references public.grupos (id) on delete cascade,
+  usuario uuid not null references auth.users (id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 2 and 80),
+  texto text check (texto is null or char_length(texto) <= 1000),
+  estado text not null default 'terminada' check (estado in ('montada', 'imprimada', 'proceso', 'terminada')),
+  comando text check (comando is null or char_length(comando) <= 60),
+  agente text check (agente is null or char_length(agente) <= 60),
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create index if not exists trabajos_grupo_idx on public.trabajos (grupo, creado desc);
+
+create table if not exists public.trabajo_fotos (
+  id uuid primary key default gen_random_uuid(),
+  trabajo uuid not null references public.trabajos (id) on delete cascade,
+  ruta text not null check (char_length(ruta) <= 200),
+  mini text check (mini is null or char_length(mini) <= 200),
+  alt text check (alt is null or char_length(alt) <= 200),
+  orden int not null default 0
+);
+create index if not exists trabajo_fotos_idx on public.trabajo_fotos (trabajo, orden);
+create index if not exists trabajo_fotos_ruta_idx on public.trabajo_fotos (ruta);
+
+create table if not exists public.trabajo_enlaces (
+  id uuid primary key default gen_random_uuid(),
+  trabajo uuid not null references public.trabajos (id) on delete cascade,
+  tipo text not null check (tipo in ('producto', 'video', 'guia')),
+  nombre text not null check (char_length(nombre) between 1 and 80),
+  url text not null check (char_length(url) <= 500 and url ~ '^https://[^[:space:]<>"]+$'),
+  nota text check (nota is null or char_length(nota) <= 200),
+  orden int not null default 0
+);
+create index if not exists trabajo_enlaces_idx on public.trabajo_enlaces (trabajo, orden);
+
+create table if not exists public.trabajo_marcas (
+  trabajo uuid not null references public.trabajos (id) on delete cascade,
+  usuario uuid not null references auth.users (id) on delete cascade,
+  tipo text not null check (tipo in ('gusta', 'guardado')),
+  creado timestamptz not null default now(),
+  primary key (trabajo, usuario, tipo)
+);
+
+create table if not exists public.trabajo_comentarios (
+  id uuid primary key default gen_random_uuid(),
+  trabajo uuid not null references public.trabajos (id) on delete cascade,
+  usuario uuid not null references auth.users (id) on delete cascade,
+  texto text not null check (char_length(texto) between 1 and 1000),
+  creado timestamptz not null default now()
+);
+create index if not exists trabajo_comentarios_idx on public.trabajo_comentarios (trabajo, creado);
+
+create table if not exists public.avisos (
+  id bigint generated always as identity primary key,
+  usuario uuid not null references auth.users (id) on delete cascade,
+  de uuid references auth.users (id) on delete cascade,
+  grupo uuid references public.grupos (id) on delete cascade,
+  tipo text not null check (tipo in ('respuesta', 'comentario', 'gusta', 'evento', 'anuncio', 'invitacion', 'aceptada', 'distincion', 'traspaso')),
+  ref uuid,
+  texto text check (texto is null or char_length(texto) <= 140),
+  leido boolean not null default false,
+  creado timestamptz not null default now()
+);
+create index if not exists avisos_usuario_idx on public.avisos (usuario, creado desc);
+create index if not exists avisos_ref_idx on public.avisos (ref);
+-- quitar y volver a poner un «me gusta», o soltar y volver a fijar un anuncio, no avisa dos veces
+create unique index if not exists avisos_una_vez_uq on public.avisos (usuario, tipo, ref, de) where tipo in ('gusta', 'anuncio');
+
+create or replace function public.grupo_de_trabajo(t uuid) returns uuid
+  language sql stable security definer set search_path = public as
+$$ select grupo from public.trabajos where id = t $$;
+
+-- Crear (t nulo) o cambiar una ficha con sus fotos y enlaces. Una ficha solo la cambia quien la hizo.
+-- d: { titulo, texto, estado, comando, agente, fotos: [{ ruta, mini, alt }], enlaces: [{ tipo, nombre, url, nota }] }
+create or replace function public.guardar_trabajo(g uuid, t uuid, d jsonb) returns uuid
+  language plpgsql security definer set search_path = public as
+$$
+declare yo uuid := auth.uid(); r public.trabajos; tid uuid; x jsonb; k int := 0; nf int; ne int;
+begin
+  if yo is null then raise exception 'Hay que iniciar sesión'; end if;
+  nf := case when jsonb_typeof(d -> 'fotos') = 'array' then jsonb_array_length(d -> 'fotos') else 0 end;
+  ne := case when jsonb_typeof(d -> 'enlaces') = 'array' then jsonb_array_length(d -> 'enlaces') else 0 end;
+  if char_length(trim(coalesce(d ->> 'titulo', ''))) not between 2 and 80 then raise exception 'El título debe tener entre 2 y 80 caracteres'; end if;
+  if char_length(coalesce(d ->> 'texto', '')) > 1000 then raise exception 'La descripción no puede pasar de 1000 caracteres'; end if;
+  if coalesce(d ->> 'estado', 'terminada') not in ('montada', 'imprimada', 'proceso', 'terminada') then raise exception 'Estado no válido'; end if;
+  if nf < 1 then raise exception 'Añade al menos una foto'; end if;
+  if nf > 10 then raise exception 'Una ficha admite hasta 10 fotos'; end if;
+  if ne > 20 then raise exception 'Una ficha admite hasta 20 enlaces'; end if;
+
+  if t is null then
+    if not public.es_miembro(g) then raise exception 'No eres miembro de esa comunidad'; end if;
+    insert into public.trabajos (grupo, usuario, titulo, texto, estado, comando, agente)
+    values (g, yo, trim(d ->> 'titulo'), nullif(trim(coalesce(d ->> 'texto', '')), ''), coalesce(d ->> 'estado', 'terminada'),
+            nullif(d ->> 'comando', ''), nullif(d ->> 'agente', ''))
+    returning id into tid;
+  else
+    select * into r from public.trabajos where id = t;
+    if r.id is null then raise exception 'Esa ficha ya no existe'; end if;
+    if r.usuario <> yo then raise exception 'Solo puede cambiar la ficha quien la hizo'; end if;
+    if not public.es_miembro(r.grupo) then raise exception 'No eres miembro de esa comunidad'; end if;
+    tid := t;
+    update public.trabajos set titulo = trim(d ->> 'titulo'), texto = nullif(trim(coalesce(d ->> 'texto', '')), ''), estado = coalesce(d ->> 'estado', 'terminada'),
+      comando = nullif(d ->> 'comando', ''), agente = nullif(d ->> 'agente', ''), actualizado = now() where id = t;
+    delete from public.trabajo_fotos where trabajo = t;
+    delete from public.trabajo_enlaces where trabajo = t;
+  end if;
+
+  for x in select value from jsonb_array_elements(d -> 'fotos') loop
+    -- cada uno solo puede usar imágenes de su propia carpeta del almacenamiento
+    if coalesce(x ->> 'ruta', '') not like yo::text || '/%' or (x ->> 'mini' is not null and x ->> 'mini' not like yo::text || '/%') then raise exception 'Foto no válida'; end if;
+    insert into public.trabajo_fotos (trabajo, ruta, mini, alt, orden) values (tid, x ->> 'ruta', x ->> 'mini', nullif(trim(left(coalesce(x ->> 'alt', ''), 200)), ''), k);
+    k := k + 1;
+  end loop;
+  if ne > 0 then
+    k := 0;
+    for x in select value from jsonb_array_elements(d -> 'enlaces') loop
+      if coalesce(x ->> 'tipo', '') not in ('producto', 'video', 'guia') then raise exception 'Tipo de enlace no válido'; end if;
+      if coalesce(x ->> 'url', '') !~ '^https://[^[:space:]<>"]+$' or char_length(x ->> 'url') > 500 then raise exception 'Hay un enlace que no es válido: tiene que empezar por https://'; end if;
+      insert into public.trabajo_enlaces (trabajo, tipo, nombre, url, nota, orden)
+      values (tid, x ->> 'tipo', left(coalesce(nullif(trim(coalesce(x ->> 'nombre', '')), ''), 'Enlace'), 80), x ->> 'url', nullif(trim(left(coalesce(x ->> 'nota', ''), 200)), ''), k);
+      k := k + 1;
+    end loop;
+  end if;
+  return tid;
+end $$;
+
+-- Comentarios: mismo límite que el tablón (250 caracteres; 1000 quien administra)
+create or replace function public.reglas_comentario() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if auth.uid() is null then return new; end if;
+  if char_length(new.texto) > 250 and not public.es_admin_grupo(public.grupo_de_trabajo(new.trabajo)) then
+    raise exception 'El comentario no puede pasar de 250 caracteres';
+  end if;
+  return new;
+end $$;
+drop trigger if exists comentarios_reglas on public.trabajo_comentarios;
+create trigger comentarios_reglas before insert on public.trabajo_comentarios for each row execute function public.reglas_comentario();
+
+-- Una publicación solo puede llevar imágenes de la carpeta de quien la publica
+-- (si no, quien administra una comunidad podría borrar fotos ajenas enlazándolas en ella)
+create or replace function public.reglas_imagen() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if auth.uid() is null then return new; end if;
+  if (new.imagen is not null and new.imagen not like new.usuario::text || '/%') or (new.mini is not null and new.mini not like new.usuario::text || '/%') then
+    raise exception 'Foto no válida';
+  end if;
+  return new;
+end $$;
+drop trigger if exists publicaciones_imagen on public.publicaciones;
+create trigger publicaciones_imagen before insert on public.publicaciones for each row execute function public.reglas_imagen();
+
+-- ── Avisos ───────────────────────────────────────────────────
+-- Crea un aviso. No avisa a uno mismo ni a quien ya no está en la comunidad.
+create or replace function public.avisar(u uuid, quien uuid, g uuid, t text, r uuid, x text) returns void
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if u is null or u = quien then return; end if;
+  if g is not null and not exists (select 1 from public.miembros m where m.grupo = g and m.usuario = u) then return; end if;
+  insert into public.avisos (usuario, de, grupo, tipo, ref, texto) values (u, quien, g, t, r, left(x, 140)) on conflict do nothing;
+end $$;
+
+create or replace function public.avisos_publicacion() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if tg_op = 'INSERT' and new.respuesta_a is not null then       -- a quien escribió el mensaje y a quienes ya habían respondido
+    perform public.avisar(x.usuario, new.usuario, new.grupo, 'respuesta', new.respuesta_a, new.texto)
+      from (select usuario from public.publicaciones where id = new.respuesta_a
+            union select usuario from public.publicaciones where respuesta_a = new.respuesta_a) x;
+  elsif new.fijada and (tg_op = 'INSERT' or not old.fijada) then
+    perform public.avisar(m.usuario, coalesce(auth.uid(), new.usuario), new.grupo, 'anuncio', new.id, new.texto) from public.miembros m where m.grupo = new.grupo;
+  end if;
+  return null;
+end $$;
+drop trigger if exists publicaciones_avisos on public.publicaciones;
+create trigger publicaciones_avisos after insert or update of fijada on public.publicaciones for each row execute function public.avisos_publicacion();
+
+create or replace function public.avisos_comentario() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  perform public.avisar(x.usuario, new.usuario, public.grupo_de_trabajo(new.trabajo), 'comentario', new.trabajo, new.texto)
+    from (select usuario from public.trabajos where id = new.trabajo
+          union select usuario from public.trabajo_comentarios where trabajo = new.trabajo) x;
+  return null;
+end $$;
+drop trigger if exists comentarios_avisos on public.trabajo_comentarios;
+create trigger comentarios_avisos after insert on public.trabajo_comentarios for each row execute function public.avisos_comentario();
+
+create or replace function public.avisos_marca() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if new.tipo = 'gusta' then
+    perform public.avisar(t.usuario, new.usuario, t.grupo, 'gusta', t.id, t.titulo) from public.trabajos t where t.id = new.trabajo;
+  end if;
+  return null;
+end $$;
+drop trigger if exists marcas_avisos on public.trabajo_marcas;
+create trigger marcas_avisos after insert on public.trabajo_marcas for each row execute function public.avisos_marca();
+
+create or replace function public.avisos_evento() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  perform public.avisar(m.usuario, new.creador, new.grupo, 'evento', new.id, new.titulo) from public.miembros m where m.grupo = new.grupo;
+  return null;
+end $$;
+drop trigger if exists eventos_avisos on public.eventos;
+create trigger eventos_avisos after insert on public.eventos for each row execute function public.avisos_evento();
+
+create or replace function public.avisos_invitacion() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  if tg_op = 'INSERT' then perform public.avisar(new.para, new.de, null, 'invitacion', new.id, new.mensaje);
+  elsif new.estado = 'aceptada' and old.estado <> 'aceptada' then perform public.avisar(new.de, new.para, null, 'aceptada', new.id, new.mensaje);
+  end if;
+  return null;
+end $$;
+drop trigger if exists invitaciones_avisos on public.invitaciones;
+create trigger invitaciones_avisos after insert or update of estado on public.invitaciones for each row execute function public.avisos_invitacion();
+
+create or replace function public.avisos_distincion() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+begin
+  perform public.avisar(new.usuario, new.otorgada_por, new.grupo, 'distincion', new.id, new.titulo);
+  return null;
+end $$;
+drop trigger if exists distinciones_avisos on public.distinciones;
+create trigger distinciones_avisos after insert on public.distinciones for each row execute function public.avisos_distincion();
+
+-- Al borrar algo se borran los avisos que llevaban a ello
+create or replace function public.avisos_limpiar() returns trigger
+  language plpgsql security definer set search_path = public as
+$$ begin delete from public.avisos where ref = old.id; return null; end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['publicaciones', 'trabajos', 'eventos', 'invitaciones', 'distinciones'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_avisos_limpiar', t);
+    execute format('create trigger %I after delete on public.%I for each row execute function public.avisos_limpiar()', t || '_avisos_limpiar', t);
+  end loop;
+end $$;
+
+-- Marcar todo como leído. De paso borra los avisos de más de 60 días.
+create or replace function public.avisos_leidos() returns void
+  language sql security definer set search_path = public as
+$$
+  delete from public.avisos where usuario = auth.uid() and creado < now() - interval '60 days';
+  update public.avisos set leido = true where usuario = auth.uid() and not leido;
+$$;
+
+-- ── Invitación con enlace ────────────────────────────────────
+-- Nombre de la comunidad de un código, para preguntar antes de unirse
+create or replace function public.ver_invitacion(c text)
+  returns table (id uuid, nombre text, descripcion text, miembros bigint, ya boolean)
+  language plpgsql stable security definer set search_path = public as
+$$
+begin
+  if auth.uid() is null then raise exception 'Hay que iniciar sesión'; end if;
+  return query select g.id, g.nombre, g.descripcion, (select count(*) from public.miembros m where m.grupo = g.id), public.es_miembro(g.id)
+    from public.grupos g where g.codigo = upper(trim(c));
+end $$;
+
+-- ── Traspaso de una comunidad ────────────────────────────────
+-- El fundador se la pasa a otro miembro y se queda como administrador
+create or replace function public.traspasar_grupo(g uuid, u uuid) returns void
+  language plpgsql security definer set search_path = public as
+$$
+declare f uuid; n text;
+begin
+  select creador, nombre into f, n from public.grupos where id = g;
+  if f is null then raise exception 'La comunidad no existe'; end if;
+  if auth.uid() is distinct from f and not public.es_admin() then raise exception 'Solo el fundador puede traspasar la comunidad'; end if;
+  if u = f then raise exception 'Esa persona ya es el fundador'; end if;
+  if not exists (select 1 from public.miembros m where m.grupo = g and m.usuario = u) then raise exception 'Ese jugador no está en la comunidad'; end if;
+  update public.miembros set rol = 'admin' where grupo = g and usuario in (u, f);
+  update public.grupos set creador = u where id = g;
+  perform public.avisar(u, auth.uid(), g, 'traspaso', g, n);
+end $$;
+
+-- Si se borra la cuenta del fundador, la comunidad pasa a su administrador más antiguo o, si no hay, al miembro más antiguo.
+-- Solo desaparece si no queda nadie. Vale para cualquier forma de borrar la cuenta (la app, el panel o Supabase).
+create or replace function public.heredar_grupos() returns trigger
+  language plpgsql security definer set search_path = public as
+$$
+declare r record; n uuid;
+begin
+  for r in select id, nombre from public.grupos where creador = old.id loop
+    select m.usuario into n from public.miembros m where m.grupo = r.id and m.usuario <> old.id order by (m.rol = 'admin') desc, m.desde limit 1;
+    if n is not null then
+      update public.miembros set rol = 'admin' where grupo = r.id and usuario = n;
+      update public.grupos set creador = n where id = r.id;
+      perform public.avisar(n, null, r.id, 'traspaso', r.id, r.nombre);
+    end if;
+  end loop;
+  return old;
+end $$;
+drop trigger if exists al_borrarse on auth.users;
+create trigger al_borrarse before delete on auth.users for each row execute function public.heredar_grupos();
+
+-- ── Permisos ─────────────────────────────────────────────────
+alter table public.trabajos            enable row level security;
+alter table public.trabajo_fotos       enable row level security;
+alter table public.trabajo_enlaces     enable row level security;
+alter table public.trabajo_marcas      enable row level security;
+alter table public.trabajo_comentarios enable row level security;
+alter table public.avisos              enable row level security;
+
+-- fichas: las ven los miembros; se crean y cambian con guardar_trabajo(); las borra quien las hizo o quien administra
+drop policy if exists trabajos_ver on public.trabajos;
+create policy trabajos_ver on public.trabajos for select to authenticated using (public.es_miembro(grupo) or public.es_admin());
+drop policy if exists trabajos_borrar on public.trabajos;
+create policy trabajos_borrar on public.trabajos for delete to authenticated using (usuario = auth.uid() or public.es_admin_grupo(grupo));
+drop policy if exists trabajo_fotos_ver on public.trabajo_fotos;
+create policy trabajo_fotos_ver on public.trabajo_fotos for select to authenticated using (public.es_miembro(public.grupo_de_trabajo(trabajo)) or public.es_admin());
+drop policy if exists trabajo_enlaces_ver on public.trabajo_enlaces;
+create policy trabajo_enlaces_ver on public.trabajo_enlaces for select to authenticated using (public.es_miembro(public.grupo_de_trabajo(trabajo)) or public.es_admin());
+
+drop policy if exists marcas_ver on public.trabajo_marcas;
+create policy marcas_ver on public.trabajo_marcas for select to authenticated
+  using (usuario = auth.uid() or (tipo = 'gusta' and (public.es_miembro(public.grupo_de_trabajo(trabajo)) or public.es_admin())));
+drop policy if exists marcas_poner on public.trabajo_marcas;
+create policy marcas_poner on public.trabajo_marcas for insert to authenticated with check (usuario = auth.uid() and public.es_miembro(public.grupo_de_trabajo(trabajo)));
+drop policy if exists marcas_quitar on public.trabajo_marcas;
+create policy marcas_quitar on public.trabajo_marcas for delete to authenticated using (usuario = auth.uid());
+
+drop policy if exists comentarios_ver on public.trabajo_comentarios;
+create policy comentarios_ver on public.trabajo_comentarios for select to authenticated using (public.es_miembro(public.grupo_de_trabajo(trabajo)) or public.es_admin());
+drop policy if exists comentarios_crear on public.trabajo_comentarios;
+create policy comentarios_crear on public.trabajo_comentarios for insert to authenticated with check (usuario = auth.uid() and public.es_miembro(public.grupo_de_trabajo(trabajo)));
+drop policy if exists comentarios_borrar on public.trabajo_comentarios;
+create policy comentarios_borrar on public.trabajo_comentarios for delete to authenticated
+  using (usuario = auth.uid() or public.es_admin_grupo(public.grupo_de_trabajo(trabajo)));
+
+drop policy if exists avisos_ver on public.avisos;
+create policy avisos_ver on public.avisos for select to authenticated using (usuario = auth.uid());
+
+revoke all on public.trabajos, public.trabajo_fotos, public.trabajo_enlaces, public.trabajo_marcas, public.trabajo_comentarios, public.avisos from anon, authenticated;
+grant select, delete on public.trabajos to authenticated;
+grant select on public.trabajo_fotos, public.trabajo_enlaces, public.avisos to authenticated;
+grant select, insert, delete on public.trabajo_marcas, public.trabajo_comentarios to authenticated;
+
+-- las funciones internas (disparadores y avisar) no se pueden llamar desde fuera
+revoke execute on function public.reglas_comentario(), public.reglas_imagen(), public.avisar(uuid, uuid, uuid, text, uuid, text), public.avisos_publicacion(),
+  public.avisos_comentario(), public.avisos_marca(), public.avisos_evento(), public.avisos_invitacion(), public.avisos_distincion(), public.avisos_limpiar(),
+  public.heredar_grupos() from public, anon, authenticated;
+revoke execute on function public.grupo_de_trabajo(uuid), public.guardar_trabajo(uuid, uuid, jsonb), public.avisos_leidos(), public.ver_invitacion(text),
+  public.traspasar_grupo(uuid, uuid) from public, anon;
+grant execute on function public.grupo_de_trabajo(uuid), public.guardar_trabajo(uuid, uuid, jsonb), public.avisos_leidos(), public.ver_invitacion(text),
+  public.traspasar_grupo(uuid, uuid) to authenticated;
