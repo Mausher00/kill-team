@@ -289,6 +289,7 @@
 .t-ed { display: flex; flex-direction: column; gap: 12px; }
 .t-ed h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #fff; margin-bottom: 10px; }
 .t-ed h3 i { color: var(--orange-light); font-size: 18px; } .t-ed h3 span { margin-left: auto; font: 12px var(--font-mono); letter-spacing: 0; text-transform: none; color: var(--text-2); }
+.t-ed .m-form > label { flex: none; }
 .com .t-ed label, .t-ests legend { font-size: 11.5px; color: var(--text-2); }
 .com .t-ed input:not([type=radio]):not([type=file]), .com .t-ed select { height: 42px; width: 100%; font-size: 15px; }
 .com .t-ed textarea { font-size: 15px; line-height: 1.5; }

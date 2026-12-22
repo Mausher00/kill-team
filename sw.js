@@ -2,7 +2,7 @@
 //  sw.js — Service worker: la app funciona sin conexión.
 //  GENERADO por herramientas/pwa/generar_sw.py — no editar a mano.
 // ============================================================
-const VERSION = '63955b3ae3';
+const VERSION = 'c6ef1db5a6';
 const CORE = [
 "index.html",
 "builder.html",
