@@ -69,7 +69,7 @@
     if (!tg) { tg = document.createElement('button'); tg.id = 'live-toggle'; tg.className = 'g-bt live-tg'; center.prepend(tg); tg.addEventListener('click', () => { LV.local = !LV.local; keep(); localVideo(); }); }
     tg.innerHTML = LV.local ? '<i class="ti ti-map-2"></i><span>Ver mapa</span>' : '<i class="ti ti-brand-youtube"></i><span>Ver vídeo</span>';
     if (!e) { box?.remove(); document.body.classList.remove('live-video'); return; }
-    if (!box) { box = document.createElement('div'); box.id = 'live-video'; box.className = 'g-live-video'; center.insertBefore(box, $('#board')); }
+    if (!box) { box = document.createElement('div'); box.id = 'live-video'; box.className = 'g-live-video'; $('#board').before(box); }
     if (box.dataset.src !== e.src) { box.dataset.src = e.src; box.innerHTML = frame(e); }
     document.body.classList.add('live-video');
   }

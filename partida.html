@@ -92,6 +92,7 @@
       <div class="g-title" id="g-title"></div>
       <span class="g-net-slot"></span>
       <button class="icon-btn" id="btn-undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><i class="ti ti-arrow-back-up"></i></button>
+      <button class="icon-btn" id="btn-map" title="Mapa y control de marcadores (M)"><i class="ti ti-map-2"></i><span>Mapa</span></button>
       <button class="icon-btn" id="btn-view" title="Vista simple: solo turnos y puntos (V)"><i class="ti ti-layout-list"></i><span class="hide-sm">Marcador</span></button>
       <button class="icon-btn" id="btn-end" title="Terminar la batalla y contar los puntos (E)"><i class="ti ti-flag"></i><span class="hide-sm">Contar puntos</span></button>
       <button class="icon-btn" id="btn-restart" title="Reiniciar esta partida (R)"><i class="ti ti-refresh"></i><span class="hide-sm">Reiniciar</span></button>
@@ -102,8 +103,12 @@
     </header>
     <aside class="g-col p1" id="col-0" aria-label="Operativos del jugador 1"></aside>
     <main class="g-center">
-      <div class="g-board" id="board"></div>
-      <section class="g-mision" id="mision" aria-label="Misión y marcadores" hidden></section>
+      <!-- Fijo en la mesa o, si se oculta el mapa, en una ventana flotante -->
+      <div class="g-mapwin" id="mapwin">
+        <button class="icon-btn mw-x" aria-label="Cerrar el mapa"><i class="ti ti-x"></i></button>
+        <div class="g-board" id="board"></div>
+        <section class="g-mision" id="mision" aria-label="Misión y marcadores" hidden></section>
+      </div>
       <div class="g-bar" id="bar"></div>
     </main>
     <aside class="g-col p2" id="col-1" aria-label="Operativos del jugador 2"></aside>
@@ -111,6 +116,14 @@
 
   <!-- Ficha o sección ampliada al pasar el ratón -->
   <div id="peek"></div>
+
+  <!-- Fichas grandes de los operativos: se deslizan a izquierda y derecha -->
+  <div id="deck" role="dialog" aria-label="Fichas de los operativos">
+    <div class="dk-hd"><div id="dk-title"></div><div id="dk-dots"></div><button class="icon-btn dk-x" aria-label="Cerrar la ficha"><i class="ti ti-x"></i></button></div>
+    <div id="dk-track"></div>
+    <button class="dk-nav dk-prev" aria-label="Operativo anterior"><i class="ti ti-chevron-left"></i></button>
+    <button class="dk-nav dk-next" aria-label="Operativo siguiente"><i class="ti ti-chevron-right"></i></button>
+  </div>
 
   <!-- Vistas para móvil: simple (turnos y puntos) y detalle (puntos por turno y PM) -->
   <div class="g-compact" id="compact" hidden></div>
@@ -149,10 +162,9 @@
   <!-- Girar el dispositivo -->
   <div class="g-rotate">
     <i class="ti ti-device-mobile-rotated big"></i>
-    <h3>Gira el dispositivo</h3>
-    <p>El modo de juego está pensado para verse en horizontal: operativos a los lados y el terreno en el centro.</p>
+    <h3>Gira el móvil</h3>
+    <p>La partida se juega en horizontal: un jugador a cada lado.</p>
     <button class="icon-btn accent" id="rot-fs"><i class="ti ti-maximize"></i> Pantalla completa</button>
-    <button class="icon-btn" id="rot-compact"><i class="ti ti-layout-list"></i> Solo turnos y puntos</button>
     <button class="link-btn" id="rot-continue" style="background:none;border:none;color:var(--text-3);font-family:var(--font-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer">Continuar en vertical</button>
   </div>
 

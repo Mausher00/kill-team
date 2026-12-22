@@ -72,4 +72,5 @@ Ver `pdf/LEEME.md`.
 - `js/puntos.js`: reglas de puntuación (sin estado) y la calculadora visual. La usan el recuento final de `partida.html` y `calculadora.html`.
 - Tabla de bajas: `OPS.kill.tabla` (2025) y `OPS.kill.cambios2026` en `js/data/misiones.js`. La partida guarda la elegida en `S.mazo`.
 - `score.bajas`: bajas apuntadas a mano (vista simple o recuento), como diferencia con las marcadas en las fichas.
-- `css/juego.css`: vista simple, mapa minimizado, ampliación con el ratón (`#peek`) y efectos. Todo respeta «reducir movimiento».
+- `css/juego.css`: vista de puntos, mapa oculto y su ventana (`#mapwin`), ampliación con el ratón (`#peek`), fichas grandes que se deslizan (`#deck`), escenografía y efectos. Todo respeta «reducir movimiento».
+- `js/data/terreno.js`: tipos de terreno, reglas por pieza y silueta de cada pieza en los 74 mapas con escenografía. Se edita a mano; un mapa nuevo necesita su entrada en `mapas`.

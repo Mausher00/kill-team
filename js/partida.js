@@ -19,7 +19,6 @@ const OPP = { l: 'r', r: 'l', t: 'b', b: 't' };
 let S = KT.store.get(KEY) || null;
 let legacy = false;           // se comprueba al cargar (migrate2 necesita los datos ya definidos)
 const hist = [];              // deshacer: operaciones inversas de MIS cambios
-const OPEN = new Set(KT.store.get('partida.abiertos', []) || []);   // fichas desplegadas (solo este dispositivo)
 let ROT = !!KT.store.get('partida.rot', false);                     // giro manual del mapa (solo este dispositivo)
 let sheet = null;          // { kind, i, peek, all }
 let pop = null;            // marcador abierto en el mapa: { k } · { add: true } · { move: k }
@@ -371,13 +370,13 @@ function render(only) {
   const view = viewNow(), compact = view !== 'full';
   document.body.classList.toggle('compact', compact);
   document.body.classList.toggle('simple', view === 'simple');
-  document.body.classList.toggle('map-min', MAPMIN && !compact);
+  document.body.classList.toggle('map-min', mapMin() && !compact);
   if (LAST.gid === S.gid && S.tp > LAST.tp && !S.ended) tpBanner(S.tp);
   LAST = { gid: S.gid, tp: S.tp };
   C.hidden = !compact; $('#app').hidden = compact;
   $('#btn-end').classList.toggle('accent', !!S.ended);
   actNotice(nextToAct());
-  if (compact) { hidePeek(); $('#bar').innerHTML = ''; keepFocus(C, view === 'simple' ? renderSimple : renderCompact); if (sheet) renderSheet(); KT.puntos.animaNums(); return; }
+  if (compact) { hidePeek(); closeDeck(); mapWin(false); $('#bar').innerHTML = ''; keepFocus(C, view === 'simple' ? renderSimple : renderCompact); if (sheet) renderSheet(); KT.puntos.animaNums(); return; }
   if (!only || only === 'top') renderTop();
   if (!only || only === 0 || only === 'cols') renderCol(0);
   if (!only || only === 1 || only === 'cols') renderCol(1);
@@ -388,7 +387,7 @@ function render(only) {
   if (only === 0 || only === 1) renderCol(1 - only);
   renderMision();
   if (sheet) renderSheet();
-  refreshPeek();
+  refreshPeek(); refreshDeck();
   KT.puntos.animaNums();
 }
 
@@ -421,9 +420,8 @@ function renderCol(i) {
     return `<button class="g-card s${st}" data-card="${id}" title="${esc(tip.name + ' ' + tip.sub)} · ${['no la tiene', 'disponible', 'usada'][st]} (tocar para cambiar)">${l}</button>`;
   }).join('');
   const nPloys = ployList(P).filter(p => P.ployUsed[p.n] === S.tp).length;
-  // al redibujar se conserva dónde estaba la lista y qué habilidades estaban desplegadas
+  // al redibujar se conserva dónde estaba la lista
   const L0 = col.querySelector('.g-list'), top0 = L0 ? L0.scrollTop : 0;
-  const det0 = new Set([...col.querySelectorAll('.g-ab details[open]')].map(d => d.closest('.g-op').dataset.u + '|' + d.querySelector('summary').textContent));
   col.innerHTML = `
     <div class="g-ph">
       <button class="g-pteam" data-sheet="team" data-p="${i}" title="Ver el comando: lista, reglas de facción y enlaces"><img src="${f.img}" alt="" onerror="this.style.visibility='hidden'"><i class="ti ti-book-2"></i></button>
@@ -438,7 +436,6 @@ function renderCol(i) {
     </div>
     <div class="g-extras">${extras}<div class="g-cards" aria-label="Cartas de iniciativa">${cards}</div></div>
     <div class="g-list">${P.ops.map(o => opCard(i, P, o)).join('')}</div>`;
-  if (det0.size) col.querySelectorAll('.g-ab details').forEach(d => { if (det0.has(d.closest('.g-op').dataset.u + '|' + d.querySelector('summary').textContent)) d.open = true; });
   if (top0) col.querySelector('.g-list').scrollTop = top0;
 }
 
@@ -448,13 +445,10 @@ function opCard(i, P, o) {
   const max = od.s.h, hurt = o.w > 0 && o.w < max / 2, dead = o.w <= 0;
   const mov = hurt ? (parseInt(od.s.mov) - 2) + '"' : od.s.mov;
   const name = (o.label || od.name) + (o.n ? ' #' + o.n : '');
-  const ws = od.w.filter(w => o.wpn.includes(w.n));
-  const worse = v => hurt ? Math.min(6, parseInt(v) + 1) + '+' : v;
-  const cls = ['g-op', o.used && 'used', dead && 'dead', hurt && 'hurt', OPEN.has(i + ':' + o.uid) && 'open'].filter(Boolean).join(' ');
-  const rules = w => w.r.map(r => `<button class="g-rule" data-rule="${esc(r)}">${esc(r)}</button>`).join('');
+  const cls = ['g-op', o.used && 'used', dead && 'dead', hurt && 'hurt'].filter(Boolean).join(' ');
   return `
   <div class="${cls}" data-p="${i}" data-u="${o.uid}">
-    <div class="g-op-hd" data-act="open" role="button" tabindex="0" aria-expanded="${OPEN.has(i + ':' + o.uid)}" style="background-image:url('${od.img}')" title="Ver armas y habilidades">
+    <div class="g-op-hd" data-act="card" role="button" tabindex="0" aria-haspopup="dialog" style="background-image:url('${od.img}')" title="Abrir la ficha grande">
       <div class="g-op-nm"><div class="g-op-type">${esc(od.type)}</div><div class="g-op-name">${esc(name)}</div></div>
       <div class="g-op-w">${Math.max(0, o.w)}<small>/${max}</small></div>
     </div>
@@ -471,11 +465,6 @@ function opCard(i, P, o) {
       <div class="g-wbar"><span style="--p:${Math.max(0, o.w) / max * 100}%"></span></div>
       <button class="g-wbtn" data-act="dmg" data-v="-1" aria-label="Recuperar 1 herida">+</button>
     </div>
-    <div class="acc g-det"><div class="acc-in"><div class="g-det-in">
-      <table class="g-wt">${ws.map(w => `<tr><td class="n">${esc(w.n)}${w.r.length ? `<span class="r">${rules(w)}</span>` : ''}</td>
-        <td class="v">${w.a}</td><td class="v ${hurt ? 'mod' : ''}">${worse(w.i)}</td><td class="v d">${w.d}</td></tr>`).join('')}</table>
-      ${od.ru.length ? `<div class="g-ab">${od.ru.map(r => `<details class="${r.isAct ? 'act' : ''}"><summary>${esc(r.n)}</summary><p>${esc(r.t).replace(/\n/g, '<br>')}</p></details>`).join('')}</div>` : ''}
-    </div></div></div>
   </div>`;
 }
 
@@ -485,7 +474,7 @@ function renderBoard() {
   const z = zoneOf(S.zone);
   const tools = `
     <div class="g-btools">
-      <button class="g-bt" data-mapmin title="${MAPMIN ? 'Mapa grande (P)' : 'Minimizar el mapa y dejar más sitio a los operativos (P)'}" aria-label="${MAPMIN ? 'Mapa grande' : 'Minimizar el mapa'}"><i class="ti ti-${MAPMIN ? 'arrows-maximize' : 'arrows-minimize'}"></i><span>${MAPMIN ? 'Agrandar' : 'Minimizar'}</span></button>
+      <button class="g-bt" data-mapmin title="${mapMin() ? 'Dejar el mapa fijo en el centro de la mesa (P)' : 'Ocultar el mapa y los marcadores: se abren en una ventana (P)'}" aria-label="${mapMin() ? 'Fijar el mapa en la mesa' : 'Ocultar el mapa'}"><i class="ti ti-${mapMin() ? 'pin' : 'eye-off'}"></i><span>${mapMin() ? 'Fijar' : 'Ocultar'}</span></button>
       <button class="g-bt" data-sheet="seq" title="Secuencia de juego y cartas de iniciativa (S)"><i class="ti ti-list-numbers"></i><span>Secuencia</span></button>
       ${z?.claves?.length ? `<button class="g-bt" data-sheet="keys" title="Leyenda del terreno"><i class="ti ti-building-castle"></i><span>Terreno</span></button>` : ''}
       ${g ? `<button class="g-bt ${pop?.add ? 'on' : ''}" data-addobj title="Añadir un marcador de objetivo (toca después en el mapa)"><i class="ti ti-map-pin-plus"></i></button>
@@ -681,7 +670,7 @@ function renderBar() {
 }
 
 // ── Opciones de la partida (solo este dispositivo) ───────────
-const OPT = Object.assign({ cierre: false, activ: false, hover: true, vibra: true, pm: false, cara: false }, KT.store.get('partida.opciones', {}) || {});
+const OPT = Object.assign({ cierre: false, activ: false, hover: true, vibra: true, pm: false }, KT.store.get('partida.opciones', {}) || {});
 const setOpt = (k, v) => { OPT[k] = v; KT.store.set('partida.opciones', OPT); render(); };
 function optBody() {
   const sw = (k, t, d) => `<label class="g-opt-sw"><input type="checkbox" data-opt="${k}" ${OPT[k] ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
@@ -689,12 +678,11 @@ function optBody() {
     <h4>Ayudas opcionales</h4>
     ${sw('cierre', 'Cierre guiado de turno', 'Al pasar de punto de inflexión se abre un resumen con los marcadores que controla cada jugador y la regla de puntuación, para apuntar los PV del turno.')}
     ${sw('activ', 'Contador de activaciones', 'Indica a quién le toca activar y avisa cuando un jugador se queda sin operativos listos.')}
-    ${canHover.matches ? sw('hover', 'Ampliar al pasar el ratón', 'Las fichas, la puntuación, los ardides y el mapa minimizado se amplían al poner el ratón encima.') : sw('vibra', 'Vibrar al puntuar', 'Un toque corto confirma cada punto sin mirar la pantalla.')}
+    ${canHover.matches ? sw('hover', 'Ampliar al pasar el ratón', 'Las fichas, la puntuación, y los ardides se amplían al poner el ratón encima, y el mapa muestra las reglas de cada pieza.') : sw('vibra', 'Vibrar al puntuar', 'Un toque corto confirma cada punto sin mirar la pantalla.')}
     <h4>Vista</h4>
     ${viewSeg()}
-    <p class="g-hint"><b>Simple</b>: solo turnos y puntos. <b>Detalle</b>: puntos por turno y puntos de mando. <b>Mesa</b>: operativos y mapa.</p>
-    ${sw('pm', 'Puntos de mando en la vista simple', 'Añade un contador de PM a cada jugador.')}
-    ${sw('cara', 'Cara a cara', 'En vertical, gira la mitad de arriba para que la lea quien está al otro lado de la mesa.')}
+    <p class="g-hint"><b>Puntos</b>: solo turnos y puntos. <b>Detalle</b>: puntos por turno y puntos de mando. <b>Mesa</b>: operativos, con el mapa fijo o en una ventana.</p>
+    ${sw('pm', 'Puntos de mando en la vista Puntos', 'Añade un contador de PM a cada jugador.')}
     <div class="g-row"><button class="icon-btn" data-optact="fs"><i class="ti ti-maximize"></i> Pantalla completa</button></div>
     ${window.KT?.directo ? KT.directo.optHtml() : ''}
     <h4>Partida</h4>
@@ -865,7 +853,7 @@ function onCompactClick(e) {
 }
 
 // Cabecera común de las vistas simple y detalle
-const VIEWS = [['simple', 'Simple'], ['compact', 'Detalle'], ['full', 'Mesa']];
+const VIEWS = [['simple', 'Puntos'], ['compact', 'Detalle'], ['full', 'Mesa']];
 const viewSeg = () => `<div class="g-vseg" role="group" aria-label="Vista">${VIEWS.map(([v, l]) => `<button class="${viewNow() === v ? 'on' : ''}" data-view="${v}" aria-pressed="${viewNow() === v}">${l}</button>`).join('')}</div>`;
 const compactTop = () => `
     <header class="gc-top">
@@ -913,7 +901,7 @@ function renderSimple() {
   const last = S.tp >= MAX_TP;
   $('#compact').innerHTML = `
     ${compactTop()}
-    <div class="gs ${OPT.cara ? 'cara' : ''} ${past ? 'past' : ''}">
+    <div class="gs ${past ? 'past' : ''}">
       ${panel(0)}
       <section class="gs-turn">
         <div class="gs-track" style="--n:${S.ended ? 4 : S.tp}">${track}</div>
@@ -1032,22 +1020,51 @@ function terrOf(g) {
   const pts = T.mapas[g.m.img], zn = T.zonas[g.z.id];
   return pts && zn ? { pts, zn } : null;
 }
+// Cada pieza es una silueta sensible sobre el mapa; las grandes debajo para que no tapen a las de dentro
 function terrLayer(img, zoneId, rot) {
   const T = window.TERRENO, pts = T?.mapas[img];
   if (!pts || !T.zonas[zoneId]) return '';
-  return pts.map(([x, y, k]) => `<button class="g-th" data-terr="${k}" data-zone="${zoneId}" style="left:${rot ? 100 - x : x}%;top:${rot ? 100 - y : y}%" aria-label="Escenografía ${k}"></button>`).join('');
+  const area = p => { const c = p.split(' ').map(q => q.split(',').map(Number)); return Math.abs(c.reduce((a, [x, y], k) => { const [u, v] = c[(k + 1) % c.length]; return a + x * v - u * y; }, 0)); };
+  const name = k => esc(T.zonas[zoneId][k]?.n || k);
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="Escenografía">` + [...pts].sort((a, b) => area(b[3]) - area(a[3])).map(([, , k, p]) =>
+    `<polygon class="g-th" points="${p}" ${rot ? 'transform="rotate(180 50 50)"' : ''} data-terr="${k}" data-zone="${zoneId}" tabindex="0" role="button" aria-label="${name(k)}, ver reglas"></polygon>`).join('') + '</svg>';
 }
 function terrHtml(zoneId, k) {
-  const zn = window.TERRENO?.zonas[zoneId], t = zn?.[k]; if (!t) return null;
-  const z = zoneOf(zoneId), src = z?.claves?.[t.c];
-  const [x, y, w, h] = t.b;
+  const T = window.TERRENO, t = T?.zonas[zoneId]?.[k]; if (!t) return null;
+  const src = zoneOf(zoneId)?.claves?.[t.c], [x, y, w, h] = t.b;
   const pic = src ? `<div class="g-terr-pic" style="aspect-ratio:${(w * 536 / (h * 749)).toFixed(3)};background-image:url('${src}');background-size:${(10000 / w).toFixed(1)}% ${(10000 / h).toFixed(1)}%;background-position:${(x / (100 - w) * 100).toFixed(1)}% ${(y / (100 - h) * 100).toFixed(1)}%"></div>` : '';
-  return { title: `${k} · ${t.n}`, cat: t.t, html: pic + (t.d ? `<p>${esc(t.d)}</p>` : '') };
+  const tag = id => `<i class="tt t-${id}">${T.tipos[id][0]}</i>`, ids = [...new Set((t.p || []).flatMap(p => p[1]))];
+  const letter = /^(BK|ED|EB)$/.test(k) ? '' : k + ' · ';
+  return { title: letter + t.n, cat: t.t.replace(/\s*\(.*\)/, ''), html: `
+    <div class="tr-top">${pic}<div class="tr-parts">${(t.p || []).map(([n, ty, d]) => `<div><b>${esc(n)}</b><span>${ty.map(tag).join('')}</span>${d ? `<p>${esc(d)}</p>` : ''}</div>`).join('')}</div></div>
+    ${t.d ? `<p class="tr-d">${esc(t.d)}</p>` : ''}
+    ${(t.r || []).map(x => `<p class="tr-r">${esc(x)}</p>`).join('')}
+    <dl class="tr-defs">${ids.map(id => `<dt>${tag(id)}</dt><dd>${esc(T.tipos[id][1])}</dd>`).join('')}</dl>` };
+}
+let TH = null, thT = null;                        // pieza mostrada: { el, pin }
+function showTerr(el, pin) {
+  const info = terrHtml(el.dataset.zone, el.dataset.terr); if (!info) return;
+  hideTip(); TH?.el.classList.remove('on');
+  showTip(el, info.title, info.cat, '', 'terr', info.html);
+  TH = { el, pin }; el.classList.add('on'); tipEl.classList.add('terr');
+  // al lado de la pieza para no taparla; si no cabe, donde haya más sitio
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, G = 10;
+  const x = r.right + G + w < innerWidth ? r.right + G : r.left - G - w > 0 ? r.left - G - w : (r.left + r.right) / 2 < innerWidth / 2 ? innerWidth - w - G : G;
+  Object.assign(tipEl.style, { left: x + 'px', top: Math.max(G, Math.min(innerHeight - h - G, r.top + r.height / 2 - h / 2)) + 'px' });
+}
+function hideTerr() { clearTimeout(thT); thT = null; if (!TH) return; TH.el.classList.remove('on'); TH = null; if (tipEl?.classList.contains('terr')) hideTip(); }
+function onTerrHover(e) {
+  if (e.pointerType !== 'mouse' || !OPT.hover || !e.target.closest) return;
+  const el = e.target.closest('[data-terr]');
+  if (TH && (e.target.closest('.g-tip') || el === TH.el)) { clearTimeout(thT); thT = null; return; }
+  if (TH?.pin && !el) return;
+  clearTimeout(thT); thT = null;
+  if (el) { if (!pop) thT = setTimeout(() => showTerr(el), TH ? 40 : 110); } else if (TH) thT = setTimeout(hideTerr, 160);
 }
 function onTerrClick(e) {
   const b = e.target.closest('[data-terr]'); if (!b) return false;
-  const info = terrHtml(b.dataset.zone, b.dataset.terr);
-  if (info) showTip(b, info.title, info.cat, '', 't:' + b.dataset.terr + b.style.left + b.style.top, info.html);
+  clearTimeout(thT);
+  if (TH?.el === b && TH.pin) hideTerr(); else showTerr(b, true);      // clic: la fija hasta tocar fuera
   return true;
 }
 
@@ -1092,10 +1109,10 @@ function showTip(anchor, title, cat, text, key, html) {
   let y = r.bottom + 6; if (y + h > innerHeight - 8) y = r.top - h - 6;
   Object.assign(tipEl.style, { left: x + 'px', top: Math.max(8, y) + 'px' });
 }
-function hideTip() { tipEl?.remove(); tipEl = null; }
+function hideTip() { if (TH && tipEl?.classList.contains('terr')) { TH.el.classList.remove('on'); TH = null; } tipEl?.remove(); tipEl = null; }
 
 // ── Hoja de detalles ─────────────────────────────────────────
-function openSheet(kind, i = null) { hideTip(); hidePeek(); sheet = { kind, i, peek: false, all: false }; renderSheet(); $('#sheet').classList.add('on'); }
+function openSheet(kind, i = null) { hideTip(); hidePeek(); closeDeck(); sheet = { kind, i, peek: false, all: false }; renderSheet(); $('#sheet').classList.add('on'); }
 function closeSheet() { sheet = null; $('#sheet').classList.remove('on'); }
 
 const lines = a => (a || []).map(l => `<p class="${l.startsWith('•') ? 'b' : ''}">${esc(l.replace(/^•\s*/, ''))}</p>`).join('');
@@ -1309,13 +1326,7 @@ function onColClick(e) {
   const i = +card.dataset.p, uid = card.dataset.u;
   const P = S.players[i], o = P.ops.find(x => x.uid === uid);
   const act = b.dataset.act;
-  if (act === 'open') {                     // sin historial: es solo vista
-    const k = i + ':' + o.uid, on = !OPEN.has(k);
-    on ? OPEN.add(k) : OPEN.delete(k);
-    KT.store.set('partida.abiertos', [...OPEN]);
-    card.classList.toggle('open', on); b.setAttribute('aria-expanded', on); hidePeek();
-    return;
-  }
+  if (act === 'card') { openDeck(i, uid); return; }
   const g0 = killInfo(1 - i).grade, w0 = o.w;
   commit(() => {
     if (act === 'order') o.order = o.order === 'engage' ? 'conceal' : 'engage';
@@ -1357,8 +1368,7 @@ function onBarClick(e) {
 }
 
 function onBoardClick(e) {
-  if (e.target.closest('[data-mapmin]')) { setMapMin(!MAPMIN); return; }
-  if (MAPMIN && !$('#board').classList.contains('zoom') && !e.target.closest('.g-bt, .g-crit')) { zoomBoard(true); return; }
+  if (e.target.closest('[data-mapmin]')) { setMapMin(!mapMin()); return; }
   if (!pop && onTerrClick(e)) return;
   if (e.target.closest('#objs')) { onObjsClick(e); return; }
   if (e.target.id === 'board-img') { if (pop) { pop = null; renderBoard(); return; } openViewer(); return; }
@@ -1397,26 +1407,28 @@ function setTP(n, force) {
   if (forward && viewNow() !== 'simple') KT.toast(`Punto de inflexión ${n} · activaciones reiniciadas`, { action: 'Deshacer', onAction: undo });
 }
 
-// ── Mapa minimizado ──────────────────────────────────────────
-let MAPMIN = !!KT.store.get('partida.mapmin', false);     // solo este dispositivo
+// ── Mapa oculto ──────────────────────────────────────────────
+// Sin mapa ni marcadores en la mesa: se abren juntos en una ventana flotante. En pantallas pequeñas es lo normal.
+let MAPMIN = KT.store.get('partida.mapmin', null);        // null = según la pantalla; solo este dispositivo
+const mapMin = () => MAPMIN == null ? mqSmall.matches : MAPMIN;
 const canHover = matchMedia('(hover: hover) and (pointer: fine)');
 function setMapMin(on) {
   MAPMIN = on; KT.store.set('partida.mapmin', on);
-  pop = null; hidePeek(); $('#board').classList.remove('zoom');
+  pop = null; hidePeek(); mapWin(false);
   KT.vt(() => render());
 }
-// Agranda el mapa pequeño sin mover el resto (FLIP: solo se anima transform)
-function zoomBoard(on) {
-  const B = $('#board'); if (B.classList.contains('zoom') === on) return;
-  hidePeek();
-  const a = B.getBoundingClientRect(); B.classList.toggle('zoom', on); placeObjs();
-  const b = B.getBoundingClientRect(); if (KT.puntos.quieto() || !b.width) return;
-  B.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+function mapWin(on) {
+  const W = $('#mapwin'), was = document.body.classList.contains('map-win');
+  if (on === was) return;
+  hidePeek(); hideTip(); if (!on && pop) { pop = null; }
+  document.body.classList.toggle('map-win', on);
+  if (on) { renderBoard(); W.querySelector('.mw-x')?.focus({ preventScroll: true }); }
 }
-// Panel de misión: ocupa el hueco del mapa y deja marcar el control sin abrirlo
+const toggleMap = () => mapMin() ? mapWin(!document.body.classList.contains('map-win')) : openViewer();
+// Panel de misión: junto al mapa en la ventana flotante
 function renderMision() {
   const el = $('#mision'); if (!el) return;
-  el.hidden = !MAPMIN; if (!MAPMIN) return;
+  el.hidden = !mapMin(); if (!mapMin()) return;
   const c = critOf(S.crit), g = geom(), n = ctrlCount();
   const lbl = o => { const w = g ? ownerOf(o.x, o.y, g.side) : 'c'; return w === 'c' ? 'Central' : 'De ' + esc(pname(w)); };
   const st = (k, o, v, cls, t, l) => `<button class="${cls} ${o.ctrl === v ? 'on' : ''}" data-mk="${k}" data-v='${JSON.stringify(v)}' title="${t}" aria-label="${t}" aria-pressed="${o.ctrl === v}">${l}</button>`;
@@ -1454,7 +1466,7 @@ function opPeek(i, o) {
       <button class="g-tg ${o.order === 'engage' ? 'engage' : 'conceal'}" data-act="order">${o.order === 'engage' ? '<i class="ti ti-sword"></i>Trabarse' : '<i class="ti ti-eye-off"></i>Ocultarse'}</button>
       <button class="g-tg ${o.used ? 'on' : ''}" data-act="used"><i class="ti ti-${o.used ? 'check' : 'player-play'}"></i>${o.used ? 'Usado' : 'Activar'}</button></div>`}
     <div class="pk-body">
-      <table class="g-wt"><tr><th>Arma</th><th>Ata</th><th>Imp</th><th>Daño</th></tr>${od.w.filter(w => o.wpn.includes(w.n)).map(w => `<tr><td class="n">${esc(w.n)}${w.r.length ? `<span class="r">${w.r.map(r => `<button class="g-rule" data-rule="${esc(r)}">${esc(r)}</button>`).join('')}</span>` : ''}</td><td class="v">${w.a}</td><td class="v ${hurt ? 'mod' : ''}">${worse(w.i)}</td><td class="v d">${w.d}</td></tr>`).join('')}</table>
+      <table class="g-wt"><tr><th>Arma</th><th>Ata</th><th>Imp</th><th>Daño</th></tr>${od.w.filter(w => o.wpn.includes(w.n)).map(w => `<tr><td class="n">${esc(w.n)}${w.r.length ? `<span class="r">${w.r.filter(r => /[a-z0-9]/i.test(r)).map(r => `<button class="g-rule" data-rule="${esc(r)}">${esc(r)}</button>`).join('')}</span>` : ''}</td><td class="v">${w.a}</td><td class="v ${hurt ? 'mod' : ''}">${worse(w.i)}</td><td class="v d">${w.d}</td></tr>`).join('')}</table>
       ${od.ru.map(r => `<div class="pk-ru ${r.isAct ? 'act' : ''}"><b>${esc(r.n)}</b><p>${esc(r.t).replace(/\n/g, '<br>')}</p></div>`).join('')}
     </div>
   </div>`;
@@ -1495,18 +1507,13 @@ function refreshPeek() {
   el.scrollTop = top0;
 }
 function onHover(e) {
-  if (e.pointerType !== 'mouse' || !OPT.hover || !S?.started || isCompact() || sheet) return;
-  const B = $('#board'), T = e.target;
+  if (e.pointerType !== 'mouse' || !OPT.hover || !S?.started || isCompact() || sheet || DK) return;
+  const T = e.target;
   if (!T.closest) return;
-  if (MAPMIN) {                                   // mapa pequeño: se agranda y vuelve solo
-    const inB = !!T.closest('#board'), z = B.classList.contains('zoom');
-    clearTimeout(onHover.z);
-    if (inB && !z && !T.closest('.g-btools')) onHover.z = setTimeout(() => zoomBoard(true), 170);
-    else if (!inB && z && !pop && !T.closest('.g-tip')) onHover.z = setTimeout(() => zoomBoard(false), 240);
-  }
+  if (T.closest('#mapwin') && document.body.classList.contains('map-win')) { hidePeek(); return; }
   if (T.closest('#peek, .g-tip')) { clearTimeout(pkT); pkT = null; return; }
   const card = T.closest('.g-col .g-op'), sec = T.closest('#app [data-peek-s]');
-  const want = card ? (card.classList.contains('open') ? null : { kind: 'op', i: +card.dataset.p, uid: card.dataset.u }) : sec ? { kind: sec.dataset.peekS, i: sec.dataset.p == null ? null : +sec.dataset.p } : null;
+  const want = card ? { kind: 'op', i: +card.dataset.p, uid: card.dataset.u } : sec ? { kind: sec.dataset.peekS, i: sec.dataset.p == null ? null : +sec.dataset.p } : null;
   const key = w => w && w.kind + '|' + w.i + '|' + w.uid;
   if (key(want) === key(PK)) { clearTimeout(pkT); pkT = null; return; }
   if (onHover.k === key(want) && pkT) return;
@@ -1514,6 +1521,100 @@ function onHover(e) {
   (card || sec)?.querySelectorAll('[title]').forEach(x => x.removeAttribute('title')); sec?.removeAttribute('title');   // sin el globo del navegador encima
   // un poco de espera para no abrir al cruzar la pantalla; entre fichas, casi al momento
   pkT = setTimeout(() => { pkT = null; if (!want) { hidePeek(); return; } PK = want; $('#peek').scrollTop = 0; refreshPeek(); }, want ? (PK ? 60 : 200) : 180);
+}
+
+// ── Fichas grandes: una delante y las vecinas detrás, oscurecidas ──
+// Se pasa de una a otra deslizando, con las flechas o tocando la vecina.
+let DK = null;                                    // { i, k }: jugador y posición
+const deckOps = () => S.players[DK.i].ops.filter(o => opData(S.players[DK.i], o));
+function openDeck(i, uid) {
+  hidePeek(); hideTip(); DK = { i, k: 0 };
+  DK.k = Math.max(0, deckOps().findIndex(o => o.uid === uid));
+  DK.from = document.activeElement;
+  const D = $('#deck'); D.className = `on p${i + 1}`;
+  $('#dk-track').innerHTML = deckOps().map((o, k) => `<div class="dk-card" data-k="${k}"></div>`).join('');
+  refreshDeck(); placeDeck();
+  D.querySelector('.dk-x').focus({ preventScroll: true });
+}
+function closeDeck() {
+  if (!DK) return;
+  const u = deckOps()[DK.k]?.uid, i = DK.i; DK = null; $('#deck').className = ''; hideTip();
+  document.querySelector(`.g-col .g-op[data-p="${i}"][data-u="${u}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+function refreshDeck() {
+  if (!DK) return;
+  const L = deckOps(), cs = [...$('#dk-track').children];
+  if (cs.length !== L.length) { closeDeck(); return; }
+  cs.forEach((c, k) => {                          // solo la actual y sus vecinas
+    if (Math.abs(k - DK.k) > 2) { c.innerHTML = ''; return; }
+    const top = c.querySelector('.pk-body')?.scrollTop || 0;
+    keepFocus(c, () => { c.innerHTML = opPeek(DK.i, L[k]); });
+    c.querySelector('.pk-body').scrollTop = top; c.inert = k !== DK.k;
+  });
+  $('#dk-title').innerHTML = `<b>${esc(pname(DK.i))}</b><span>${DK.k + 1} de ${L.length}</span>`;
+  $('#dk-dots').innerHTML = L.map((o, k) => `<button class="${k === DK.k ? 'on' : ''} ${o.w <= 0 ? 'dead' : o.used ? 'used' : ''}" data-dk="${k}" aria-label="${esc(o.label || opData(S.players[DK.i], o).name)}"></button>`).join('');
+  $('#deck .dk-prev').disabled = DK.k === 0; $('#deck .dk-next').disabled = DK.k === L.length - 1;
+}
+function placeDeck(drag = 0) {                    // drag: desplazamiento en fichas (−1…1)
+  [...$('#dk-track').children].forEach((c, k) => {
+    const d = k - DK.k + drag, a = Math.min(1, Math.abs(d));
+    c.style.setProperty('--d', d.toFixed(4)); c.style.setProperty('--a', a.toFixed(4));
+    c.style.zIndex = 50 - Math.round(Math.abs(d) * 10); c.style.visibility = Math.abs(d) > 1.9 ? 'hidden' : '';
+    c.classList.toggle('cur', k === DK.k);
+  });
+}
+function goDeck(k) {
+  const n = deckOps().length; k = Math.max(0, Math.min(n - 1, k));
+  hideTip(); if (k !== DK.k) { DK.k = k; buzz(6); refreshDeck(); }
+  placeDeck();
+}
+function initDeck() {
+  const D = $('#deck'), T = $('#dk-track');
+  let g = null, moved = false;
+  T.addEventListener('pointerdown', e => {
+    if (!DK || e.button || e.target.closest('.g-tip')) return;
+    g = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, on: false }; moved = false;
+  });
+  T.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }     // es desplazamiento vertical del texto
+      if (Math.abs(dx) < 9) return;
+      g.on = moved = true; T.classList.add('drag'); hideTip(); try { T.setPointerCapture(g.id); } catch {}
+    }
+    const w = T.querySelector('.cur').offsetWidth, n = deckOps().length;
+    let d = dx / w; if ((DK.k === 0 && d > 0) || (DK.k === n - 1 && d < 0)) d *= .25;  // tope elástico en los extremos
+    g.d = d; placeDeck(Math.max(-1, Math.min(1, d)));
+  });
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const on = g.on, d = g.d || 0, v = (e.clientX - g.x) / Math.max(1, performance.now() - g.t); g = null;
+    if (!on) return;
+    T.classList.remove('drag');
+    goDeck(DK.k + (e.type === 'pointercancel' ? 0 : d < -.2 || (v < -.45 && d < -.04) ? 1 : d > .2 || (v > .45 && d > .04) ? -1 : 0));
+    setTimeout(() => { moved = false; }, 0);
+  };
+  T.addEventListener('pointerup', end); T.addEventListener('pointercancel', end);
+  // un arrastre no debe pulsar el botón que quedó debajo
+  D.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  D.addEventListener('click', e => {
+    if (!DK) return;
+    if (e.target.closest('.dk-prev')) return goDeck(DK.k - 1);
+    if (e.target.closest('.dk-next')) return goDeck(DK.k + 1);
+    const dot = e.target.closest('[data-dk]'); if (dot) return goDeck(+dot.dataset.dk);
+    const c = e.target.closest('.dk-card');
+    if (!c) { if (!e.target.closest('.dk-hd') || e.target.closest('.dk-x')) closeDeck(); return; }
+    if (+c.dataset.k !== DK.k) return goDeck(+c.dataset.k);
+    onColClick(e);
+  });
+  // las vecinas están «inert»: el clic les llega a la pista, se resuelve por posición
+  T.addEventListener('click', e => { if (!DK || e.target !== T) return; const r = T.querySelector('.cur').getBoundingClientRect(), n = deckOps().length; if (e.clientX < r.left && DK.k > 0) { e.stopPropagation(); goDeck(DK.k - 1); } else if (e.clientX > r.right && DK.k < n - 1) { e.stopPropagation(); goDeck(DK.k + 1); } });
+  document.addEventListener('keydown', e => {
+    if (!DK || e.ctrlKey || e.metaKey) return;
+    const k = { ArrowLeft: DK.k - 1, ArrowRight: DK.k + 1, Home: 0, End: 99 }[e.key]; if (k == null) return;
+    e.preventDefault(); e.stopPropagation(); goDeck(k);
+  }, true);
 }
 
 // ── Efectos: cambio de turno, daño y puntos ──────────────────
@@ -1530,7 +1631,6 @@ function floatNum(host, txt, cls) {
   const r = host.getBoundingClientRect(), f = document.createElement('span');
   f.className = 'g-float ' + cls; f.textContent = txt;
   f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height * .35 + 'px';
-  if (host.closest('.gs.cara .gs-p.p1') && innerHeight > innerWidth) f.classList.add('inv');
   document.body.appendChild(f); setTimeout(() => f.remove(), 750);
 }
 function fxTap(i, op, v) {
@@ -1548,7 +1648,7 @@ function fxWound(i, uid, from, to, max) {
       bar.animate([{ width: from / max * 100 + '%' }, { width: to / max * 100 + '%' }], { duration: 260, easing: 'ease-out' });
       if (d < 0) { const g = document.createElement('i'); g.style.left = to / max * 100 + '%'; g.style.width = -d / max * 100 + '%'; bar.parentNode.appendChild(g); }
     }
-    if (!n) floatNum(c.querySelector('.g-op-w') || c, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'heal' : 'dmg');
+    if (DK ? c.closest('.dk-card.cur') : !n) floatNum(c.querySelector('.g-op-w') || c, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'heal' : 'dmg');
   });
 }
 
@@ -2118,7 +2218,6 @@ function restartGame() {
       Object.assign(P, { cp: 2, tacShown: false, ployUsed: {}, score: newScore(), cards: clone(st.cards?.[i]) || { rr: 0, i1: 0, i2: 0, i3: 0 } });
     });
   });
-  OPEN.clear(); KT.store.set('partida.abiertos', []);
   pop = null; closeSheet(); renderBoard();
   KT.toast('Partida reiniciada: punto de inflexión 1', { type: 'ok', action: 'Deshacer', onAction: undo });
 }
@@ -2363,11 +2462,11 @@ function showHelp() {
     ['Marcadores', 'Toca un objetivo del mapa para marcar control y estados de la operación'],
     ['Ardides', 'Úsalos desde la columna del jugador: descuentan los PM'],
     ['PV', 'Toca los puntos de victoria para puntuar cada punto de inflexión'],
-    ['Escenografía', 'Toca la letra de un elemento del mapa para ver qué pieza es'],
+    ['Escenografía', 'Pon el ratón (o toca) sobre cualquier pieza del mapa para ver qué es y qué reglas tiene'],
     ['Comando', 'Toca el emblema del jugador: lista, reglas de facción y enlaces'],
-    ['V', 'Cambiar entre la mesa completa y la vista simple (turnos y puntos)'],
-    ['P', 'Minimizar o agrandar el mapa'],
-    ['Ratón encima', 'Amplía la ficha, la puntuación, los ardides o el mapa pequeño (se apaga en Opciones)'],
+    ['V', 'Cambiar entre la mesa y la vista de turnos y puntos'],
+    ['P', 'Ocultar el mapa o fijarlo en la mesa'],
+    ['Ratón encima', 'Amplía la ficha, la puntuación o los ardides, y en el mapa muestra las reglas de cada pieza (se apaga en Opciones)'],
     ['O', 'Opciones: cierre guiado de turno y contador de activaciones'],
     ['E', 'Fin de partida: recuento total'],
     ['Rep. ±1', 'Cartas de iniciativa: toca para marcar disponible / usada'],
@@ -2377,7 +2476,7 @@ function showHelp() {
     ['C', 'Operación crítica'],
     ['S', 'Secuencia de juego'],
     ['F', 'Pantalla completa'],
-    ['M', 'Ampliar el mapa'],
+    ['M', 'Abrir el mapa (y los marcadores, si están ocultos)'],
     ['R', 'Reiniciar la partida (mismos comandos y misión)'],
     ['N', 'Nueva partida / preparación'],
   ]);
@@ -2414,17 +2513,21 @@ window.addEventListener('load', () => {
   $('#btn-view').addEventListener('click', toggleView);
   $('#btn-opt').addEventListener('click', () => openSheet('opt'));
   $('#compact').addEventListener('click', onCompactClick);
-  $('#rot-compact').addEventListener('click', () => { setView('simple'); });
+  $('#rot-compact')?.addEventListener('click', () => { setView('simple'); });
   document.addEventListener('click', onScoreClick);
   document.addEventListener('click', onCalcClick);
   $('#peek').addEventListener('click', onColClick);
   $('#mision').addEventListener('click', onMisionClick);
+  $('#btn-map').addEventListener('click', toggleMap);
+  $('#mapwin').addEventListener('click', e => { if (e.target.id === 'mapwin' || e.target.closest('.mw-x')) mapWin(false); });
+  document.addEventListener('pointerover', onTerrHover);
+  initDeck();
   document.addEventListener('pointerover', onHover);
-  document.documentElement.addEventListener('mouseleave', () => { hidePeek(); zoomBoard(false); });
+  document.documentElement.addEventListener('mouseleave', () => { hidePeek(); hideTerr(); });
   ['#col-0', '#col-1'].forEach(q => $(q).addEventListener('scroll', () => hidePeek(), true));
   $('#sheet-body').addEventListener('toggle', e => { if (e.target.matches?.('[data-desg]')) { DESG = e.target.open; $('#sheet-body').querySelectorAll('[data-desg]').forEach(d => { d.open = DESG; }); } }, true);
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.g-op-hd')) { e.preventDefault(); e.target.click(); } });
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('#board, .g-tip')) zoomBoard(false); if (!e.target.closest('#peek, .g-tip, .g-op')) hidePeek(); });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.g-op-hd, .g-th')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#peek, .g-tip, .g-op')) hidePeek(); });
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-calinv]') || !Net.cfg || !KT.cal) return;
     const n = draft?.names || S?.players.map(P => P.name) || [];
@@ -2449,11 +2552,11 @@ window.addEventListener('load', () => {
     'ArrowRight': () => { if (playing() && !sheet) setTP(S.tp + 1); else return false; },
     'ArrowLeft': () => { if (playing() && !sheet) setTP(S.ended ? S.tp : S.tp - 1); else return false; },
     'f': () => toggleFS(),
-    'm': () => openViewer(),
+    'm': () => { if (playing() && !isCompact()) toggleMap(); else return false; },
     'n': () => newGame(),
     'r': () => { if (playing()) askRestart(); else return false; },
     'c': () => { if (playing()) openSheet('crit'); else return false; },
-    'p': () => { if (playing() && !isCompact()) setMapMin(!MAPMIN); else return false; },
+    'p': () => { if (playing() && !isCompact()) setMapMin(!mapMin()); else return false; },
     'v': () => { if (playing()) toggleView(); else return false; },
     'o': () => { if (playing()) openSheet('opt'); else return false; },
     'e': () => { if (playing() && !sheet) endGame(); else return false; },
@@ -2465,7 +2568,8 @@ window.addEventListener('load', () => {
       if ($('#viewer').classList.contains('on')) { closeViewer(); return; }
       if (sheet) { closeSheet(); return; }
       if (pop) { pop = null; renderBoard(); return; }
-      if ($('#board').classList.contains('zoom')) { zoomBoard(false); return; }
+      if (DK) { closeDeck(); return; }
+      if (document.body.classList.contains('map-win')) { mapWin(false); return; }
       if ($('#setup').classList.contains('on') && S?.started) { closeSetup(); return; }
       return false;
     },
