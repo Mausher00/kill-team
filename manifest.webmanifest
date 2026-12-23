@@ -1,7 +1,7 @@
 {
   "name": "Kill Zone",
   "short_name": "Kill Zone",
-  "description": "Compañero no oficial para Kill Team: comandos, constructor, partidas, campañas y comunidad",
+  "description": "App para Kill Team: comandos, constructor, partidas, campañas y comunidad",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
