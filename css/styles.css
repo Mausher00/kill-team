@@ -571,10 +571,16 @@ label.icon-btn { cursor: pointer; }
 .m-hd.arte::before, .h-hd.arte::before { top: -22px; }
 .h-hd.arte { align-content: space-between; }
 .arte-liga::before { background-image: url(../imagenes/arte/liga.webp); background-size: auto 112%; background-position: right 4% center; }
+@media (min-width: 641px) {
+  .h-hd.arte { min-height: 214px; }
+  .arte-historial::before { background-size: auto 142%; }
+  .arte-campana::before { background-size: auto 150%; }
+  .arte-historial::before, .arte-campana::before { -webkit-mask-image: linear-gradient(90deg, transparent 42%, #000 62%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent 42%, #000 62%, #000 94%, transparent); }
+}
 @media (min-width: 641px) { .arte-liga::before { -webkit-mask-image: linear-gradient(90deg, transparent 55%, #000 80%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent 55%, #000 80%, #000 92%, transparent); } }
-.arte-campana::before { background-image: url(../imagenes/arte/campana.webp); }
-.arte-comunidad::before { background-image: url(../imagenes/arte/comunidad.webp); }
-.arte-historial::before { background-image: url(../imagenes/arte/historial.webp); }
+.arte-campana::before { background-image: url(../imagenes/arte/campana.webp); background-position: right 88%; }
+.arte-comunidad::before { background-image: url(../imagenes/arte/comunidad.webp); background-position: right 82%; }
+.arte-historial::before { background-image: url(../imagenes/arte/historial.webp); background-position: right 30%; }
 .hh-top.arte { min-height: 210px; padding-bottom: 16px; }
 .arte-portada::before { background-image: url(../imagenes/arte/portada.webp); inset: -1.8rem 0 0;
   -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 65%, #000 90%, transparent), linear-gradient(#000 70%, transparent); -webkit-mask-composite: source-in;
