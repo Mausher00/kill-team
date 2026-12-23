@@ -34,8 +34,15 @@
     if ((h === 'vimeo.com' || h === 'player.vimeo.com') && /^\d+$/.test(p[p.length - 1] || '')) return { kind: 'Vimeo', src: `https://player.vimeo.com/video/${p[p.length - 1]}` };
     return null;
   }
-  const frame = e => `<iframe src="${esc(e.src)}" title="Vídeo de la partida (${e.kind})" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>`;
-  KT.video = { embed, frame };
+  const frame = e => `<iframe src="${esc(e.src)}" title="Vídeo de ${e.kind}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>`;
+  // Vídeo enlazado en un mensaje o en una ficha: no se conecta con YouTube, Twitch ni Vimeo hasta pulsarlo
+  const facade = (url, nombre, nota) => { const e = embed(url); return !e ? '' : `<div class="vd"><button type="button" class="vd-play" data-vd="${esc(url)}" aria-label="Ver el vídeo${nombre ? ': ' + esc(nombre) : ''}"><i class="ti ti-player-play" aria-hidden="true"></i><span><b>${esc(nombre || 'Ver el vídeo')}</b><small>${nota ? esc(nota) + ' · ' : ''}${e.kind}</small></span></button><a class="vd-out" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow ugc" aria-label="Abrir en ${e.kind}" title="Abrir en ${e.kind}"><i class="ti ti-external-link" aria-hidden="true"></i></a></div>`; };
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-vd]'), e = b && embed(b.dataset.vd); if (!e) return;
+    const box = b.closest('.vd'); box.classList.add('on');
+    box.innerHTML = frame({ ...e, src: e.src.replace('autoplay=false', 'autoplay=true') + (e.kind === 'YouTube' ? '&autoplay=1' : e.kind === 'Vimeo' ? '?autoplay=1' : '') }); box.firstElementChild.focus();
+  });
+  KT.video = { embed, frame, facade };
 
   // ════════════ Quien juega ════════════
   let LV = Object.assign({ grupos: [], video: '', local: false, gid: null }, KT.store.get('partida.directo', {}) || {});

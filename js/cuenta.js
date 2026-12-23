@@ -81,7 +81,7 @@
           ${field('Repítela', pass('p2', 'new-password'))}
           <button class="icon-btn" type="submit"><i class="ti ti-key"></i> Cambiar contraseña</button>
         </form>
-        <div class="acc-danger"><div><b>Borrar la cuenta</b><small>Se borran del servidor tus bandas, partidas, grupos que creaste, publicaciones e imágenes. Lo guardado en este dispositivo se queda.</small></div>
+        <div class="acc-danger"><div><b>Borrar la cuenta</b><small>Se borran del servidor tus bandas, partidas, publicaciones, trabajos e imágenes. Las comunidades que fundaste pasan a su administrador o miembro más antiguo; si no hay nadie más, se borran. Lo guardado en este dispositivo se queda.</small></div>
           <button class="icon-btn acc-del" data-c="del"><i class="ti ti-trash"></i> Borrar cuenta</button></div>
       </details>
     </div>`;
@@ -187,6 +187,7 @@
     if (!fromMail && !linked) return;
     setTimeout(() => C.load().then(() => {
       if (N.recovery) { KT.user.open(); return; }
+      if (fromMail && N.user && KT.store.get('invitacion') && !/comunidad\.html$/.test(location.pathname)) { location.href = C.root + 'comunidad.html'; return; }   // venía de un enlace de invitación
       if (fromMail && N.user) { KT.toast(`Correo confirmado. Hola, ${esc(N.perfil?.nombre || '')}`, { type: 'ok', ms: 4500 }); }
       if (!N.user || document.body.classList.contains('game')) return;
       const last = Date.parse(KT.store.get('nube.sync') || 0) || 0;

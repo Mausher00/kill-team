@@ -31,7 +31,8 @@ Sin estos pasos la app sigue funcionando igual que antes, sin servidor.
 | Correo y contraseña | Nadie (los gestiona Supabase; la app solo guarda la sesión en tu navegador) |
 | Nombre de jugador | Cualquier usuario con sesión (para poder buscarte) |
 | Bandas e historial sincronizados | Solo tú |
-| Publicaciones de un grupo (mensajes, resultados, bandas, comandos, imágenes) | Los miembros de ese grupo |
+| Publicaciones de un grupo (mensajes, resultados, bandas, comandos, imágenes) y fichas del taller, con sus comentarios y «me gusta» | Los miembros de ese grupo |
+| Trabajos guardados y avisos | Solo tú |
 | Invitaciones | Quien la envía y quien la recibe |
 | Imágenes | Quien tenga su enlace (los nombres de archivo son aleatorios); solo se enlazan dentro del grupo |
 
@@ -130,3 +131,26 @@ Tras actualizar, vuelve a ejecutar `esquema.sql`.
   compartidos en una sola página, con un buscador común. Desde cada comunidad o evento, «Abrir» lleva a su página.
 
 Tras actualizar, vuelve a ejecutar `esquema.sql`.
+
+
+## Comunidad · fase 4 (versión 8): taller de pintura, avisos e invitaciones con enlace
+
+**Cómo actualizar:** en *SQL Editor*, ejecuta enteros `esquema.sql` y después `almacenamiento.sql`. Los dos: el segundo también cambia.
+Se pueden repetir sin perder datos. Si la app se publica antes de hacerlo, todo lo anterior sigue funcionando y el Taller avisa de que falta.
+
+- **Taller** (sustituye a la pestaña Galería): cada trabajo es una ficha con título, hasta 10 fotos (la primera es la portada),
+  estado (montada, imprimada, en proceso, terminada), comando y agente, descripción y hasta 20 enlaces a productos, vídeos y guías.
+  Solo se admiten direcciones `https`. YouTube, Twitch y Vimeo se ven dentro de la app, y no se conecta con ellos hasta pulsar.
+  - Me gusta (lo ven todos), guardados (solo quien guarda) y comentarios (250 caracteres; 1000 quien administra).
+  - La ficha la cambia solo quien la hizo; la borran esa persona o quien administra.
+  - Se guarda con `guardar_trabajo()`: o se guarda todo o nada. Si falla una subida, al repetir no se duplican las fotos ya subidas.
+  - Las fotos que ya había en la galería siguen en *Taller → Fotos sueltas*. Cada uno puede convertir las suyas en ficha.
+- **Fotos en dos tamaños:** 1600 px y una miniatura de 600 px para las rejillas. Las subidas antes de esta versión no tienen miniatura y cargan la grande.
+- **Avisos:** campana con contador en todas las páginas menos durante la partida: respuestas, comentarios, me gusta, eventos, anuncios fijados,
+  invitaciones, distinciones y traspasos. Los crea el servidor con disparadores y se borran a los 60 días.
+- **Invitación con enlace:** `comunidad.html?c=CÓDIGO`. Pregunta antes de unirse y funciona aunque haya que crear la cuenta. Cambiar el código anula los enlaces anteriores.
+- **Traspaso:** el fundador puede pasar la comunidad a otro miembro (Ajustes). Si borra su cuenta, pasa sola al administrador más antiguo o,
+  si no hay, al miembro más antiguo; solo desaparece si no queda nadie. Antes se borraba entera.
+- **Borrado de fotos:** borrar una comunidad, una cuenta o la foto de otro miembro borra también los archivos. Antes se quedaban en el servidor,
+  porque el almacenamiento exige permiso para ver un archivo antes de borrarlo y faltaba ese permiso.
+- **Puntos de rango:** publicar una partida en la que no has jugado ya no suma. Si un nombre no coincide con ningún miembro, la app pregunta quién es.

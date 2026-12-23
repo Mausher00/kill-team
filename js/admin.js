@@ -166,12 +166,12 @@
     else if (a === 'nofoto' && c) { if (confirm(`¿Quitar la foto de perfil de «${c.nombre}»?`)) run(async () => { await N.adminQuitarFoto(c); await again(); }, 'Foto quitada'); }
     else if (a === 'clave' && c) { if (confirm(`¿Enviar a ${c.email} un correo para que cambie su contraseña?`)) run(() => N.adminClave(c.email), 'Correo enviado'); }
     else if (a === 'del' && c) {
-      const t = prompt(`Se borrará la cuenta «${c.nombre || c.email}» con sus bandas, partidas, comunidades creadas y publicaciones. No se puede deshacer.\nEscribe su nombre para confirmar:`);
+      const t = prompt(`Se borrará la cuenta «${c.nombre || c.email}» con sus bandas, partidas, publicaciones, trabajos y fotos. Las comunidades que fundó pasan a su administrador o miembro más antiguo. No se puede deshacer.\nEscribe su nombre para confirmar:`);
       if (t == null) return;
       if (KT.norm(t.trim()) !== KT.norm(c.nombre || c.email || '')) { KT.toast('El nombre no coincide: no se ha borrado nada', { type: 'err' }); return; }
       run(async () => { await N.adminBorrar(c.id); await again(); }, 'Cuenta borrada');
     }
-    else if (a === 'gdel' && g) { if (confirm(`¿Borrar la comunidad «${g.nombre}» con sus ${g.publicaciones} publicaciones y sus eventos?`)) run(async () => { await N.borrarGrupo(g.id); await again(); }, 'Comunidad borrada'); }
+    else if (a === 'gdel' && g) { if (confirm(`¿Borrar la comunidad «${g.nombre}» con sus ${g.publicaciones} publicaciones, su taller, sus fotos y sus eventos?`)) run(async () => { await N.borrarGrupo(g.id); await again(); }, 'Comunidad borrada'); }
     else if (a === 'edel' && ev) { if (confirm(`¿Borrar el evento «${ev.titulo}» de ${gName(ev.grupo)}?`)) run(async () => { await N.borrarEvento(ev.id); await again(); }, 'Evento borrado'); }
     else if (a === 'cdel' && k) { if (confirm(`¿Retirar «${k.nombre}» de los comandos compartidos? Dejará de descargarse en los dispositivos que no lo tengan.`)) run(async () => { await N.comandoBorrar(k.id); await again(); }, 'Comando retirado'); }
   });

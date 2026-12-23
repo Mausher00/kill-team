@@ -11,6 +11,13 @@
   // ── Texto ────────────────────────────────────────────────
   KT.norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   KT.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Texto de un usuario a HTML: escapa todo y convierte las direcciones web en enlaces
+  KT.linkify = s => String(s ?? '').split(/(https?:\/\/[^\s<>"]+)/i).map((x, i) => {
+    if (i % 2 === 0) return KT.esc(x);
+    const tail = (x.match(/[.,;:!?)\]}»”'…]+$/) || [''])[0], u = tail ? x.slice(0, -tail.length) : x;
+    return `<a class="lnk" href="${KT.esc(u)}" target="_blank" rel="noopener noreferrer nofollow ugc">${KT.esc(u.replace(/^https?:\/\/(www\.)?/i, '').replace(/^(.{44}).{4,}$/, '$1…'))}</a>${KT.esc(tail)}`;
+  }).join('');
+  KT.urls = s => String(s ?? '').match(/https?:\/\/[^\s<>"]+/gi) || [];
 
   // ── Almacenamiento seguro (modo privado, bloqueos…) ──────
   KT.store = {
