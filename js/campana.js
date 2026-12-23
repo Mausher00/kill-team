@@ -53,7 +53,7 @@
     const me = KT.user.current();
     const mine = me ? list.filter(c => !c.owner || c.owner === me.id) : list;
     $('#app').innerHTML = `
-      <header class="m-hd">
+      <header class="m-hd arte arte-campana">
         <a class="back" href="index.html"><i class="ti ti-arrow-left"></i> <img class="back-logo" src="imagenes/app/logo-kz-sm.webp" alt="Kill Zone" width="440" height="84"></a>
         <h1>Campaña</h1>
         <p>Lleva la hoja de datos de tu comando de partida en partida: experiencia y rangos, honores de batalla, cicatrices, requisición y operaciones especiales. Es una adaptación propia del juego narrativo de la edición anterior a las reglas actuales.</p>

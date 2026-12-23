@@ -13,7 +13,7 @@
     catch (e) { KT.toast(esc(e.message || String(e)), { type: 'err', ms: 5000 }); }
     finally { busy = false; document.body.style.cursor = ''; }
   };
-  const head = (title, sub, extra = '') => `<header class="m-hd">
+  const head = (title, sub, extra = '') => `<header class="m-hd arte arte-comunidad">
       <a class="back" href="index.html" aria-label="Volver al inicio"><i class="ti ti-arrow-left" aria-hidden="true"></i> <img class="back-logo" src="imagenes/app/logo-kz-sm.webp" alt="Kill Zone" width="440" height="84"></a>
       <h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}${extra}</header>`;
 

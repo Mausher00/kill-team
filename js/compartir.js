@@ -18,10 +18,12 @@
   async function resultCard(d, extra = {}) {
     const [a, b] = d.players, W = 1200, H = 630;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), disp = '"D-DIN Condensed", "DIN Condensed", "Arial Narrow", Arial, sans-serif', body = 'Inter, "Segoe UI", Arial, sans-serif';
-    await document.fonts?.ready.catch(() => {});
+    const g = c.getContext('2d'), disp = '"D-DINCondensed", "DIN Condensed", "Arial Narrow", Arial, sans-serif', body = 'Inter, "Segoe UI", Arial, sans-serif';
+    await Promise.all(['700', '800'].map(w => document.fonts?.load(w + ' 40px "D-DINCondensed"'))).catch(() => {}); await document.fonts?.ready.catch(() => {});
     const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16100d'); bg.addColorStop(.55, '#0b0b0b'); bg.addColorStop(1, '#1d0d06');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    try { const f = await loadImg(ROOT + 'imagenes/arte/marcador.webp'), k = Math.max(W / f.naturalWidth, H / f.naturalHeight), fw = f.naturalWidth * k, fh = f.naturalHeight * k;
+      g.drawImage(f, (W - fw) / 2, H - fh, fw, fh); g.fillStyle = 'rgba(8,8,8,.45)'; g.fillRect(0, 0, W, H); } catch { /* queda el degradado */ }
     g.fillStyle = '#e8490f'; g.fillRect(0, 0, W, 8); g.fillRect(0, H - 8, W, 8);
     g.strokeStyle = 'rgba(232,73,15,.18)'; g.lineWidth = 1;
     for (let x = -H; x < W; x += 46) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }

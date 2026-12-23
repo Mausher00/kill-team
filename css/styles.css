@@ -562,3 +562,25 @@ label.icon-btn { cursor: pointer; }
 .g-clog span { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
 .g-clog span.w { color: #8fe0aa; } .g-clog span.l { color: #f09090; } .g-clog span.d { color: var(--action); }
 .g-clog small { color: var(--text-3); font-family: var(--font-mono); font-size: 10.5px; }
+
+/* Ilustraciones de cabecera (imagenes/arte, hechas con ComfyUI) */
+.arte { position: relative; isolation: isolate; }
+.arte::before { content: ''; position: absolute; z-index: -1; inset: 0; background: no-repeat right center / cover; opacity: .85; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 70%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent 22%, #000 70%, #000 90%, transparent); }
+.m-hd.arte, .h-hd.arte { min-height: 168px; }
+.m-hd.arte::before, .h-hd.arte::before { top: -22px; }
+.h-hd.arte { align-content: space-between; }
+.arte-liga::before { background-image: url(../imagenes/arte/liga.webp); background-size: auto 112%; background-position: right 4% center; }
+@media (min-width: 641px) { .arte-liga::before { -webkit-mask-image: linear-gradient(90deg, transparent 55%, #000 80%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent 55%, #000 80%, #000 92%, transparent); } }
+.arte-campana::before { background-image: url(../imagenes/arte/campana.webp); }
+.arte-comunidad::before { background-image: url(../imagenes/arte/comunidad.webp); }
+.arte-historial::before { background-image: url(../imagenes/arte/historial.webp); }
+.hh-top.arte { min-height: 210px; padding-bottom: 16px; }
+.arte-portada::before { background-image: url(../imagenes/arte/portada.webp); inset: -1.8rem 0 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 65%, #000 90%, transparent), linear-gradient(#000 70%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 12%, #000 65%, #000 90%, transparent), linear-gradient(#000 70%, transparent); mask-composite: intersect; }
+@media (max-width: 640px) {
+  .arte::before { opacity: .4; }
+  .m-hd.arte, .h-hd.arte { min-height: 0; }
+  .hh-top.arte { min-height: 0; padding-bottom: 0; }
+}

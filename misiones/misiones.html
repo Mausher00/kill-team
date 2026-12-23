@@ -47,7 +47,9 @@
     .zona-card.active { border-color: var(--orange); border-top-color: var(--orange); background: var(--orange-bg); }
     .zona-card.soon { opacity: .45; cursor: default; }
     .zona-card.soon:hover { border-color: var(--border-2); transform: none; }
-    .zona-icon { font-size: 24px; margin-bottom: 8px; }
+    .zona-card { overflow: hidden; }
+    .zona-arte { display: block; width: calc(100% + 32px); height: 118px; object-fit: cover; margin: -14px -16px 12px; border-bottom: 1px solid var(--border-2); transition: filter .2s; }
+    .zona-card.soon .zona-arte { filter: grayscale(.6); }
     .zona-name { font-family: var(--font-d); font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #fff; line-height: 1.1; }
     .zona-badge { font-family: var(--font-d); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); margin-top: 4px; }
     .zona-badge.soon-badge { color: var(--text-3); }
@@ -207,7 +209,7 @@
     {
       id: 'mundo-necropolis',
       name: 'Mundo Necrópolis',
-      icon: '⚰️',
+      arte: 'zona-necropolis',
       tablero: '606 × 703 mm',
       rejilla: '6 × 7 zonas',
       elementos: '1 sarcófago · 4 escombros · 2 de cada tipo de muro · 16 medios pilares',
@@ -324,9 +326,9 @@
   ];
 
   const ZONAS_PRONTO = [
-    { name: 'Horcasombría',     icon: '🏚️' },
-    { name: 'Plataforma Orbital', icon: '🛸' },
-    { name: 'Zona de Guerra',   icon: '🔥' },
+    { name: 'Horcasombría',     arte: 'zona-horcasombria' },
+    { name: 'Plataforma Orbital', arte: 'zona-orbital' },
+    { name: 'Zona de Guerra',   arte: 'zona-guerra' },
   ];
 
   /* ─────────────────────────────────────────────
@@ -342,7 +344,7 @@
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
     card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectZona(z, card); } });
-    card.innerHTML = `<div class="zona-icon">${z.icon}</div><div class="zona-name">${z.name}</div><div class="zona-badge">Ver zona →</div>`;
+    card.innerHTML = `<img class="zona-arte" src="../imagenes/arte/${z.arte}.webp" alt="" width="640" height="400" loading="lazy"><div class="zona-name">${z.name}</div><div class="zona-badge">Ver zona →</div>`;
     card.addEventListener('click', () => selectZona(z, card));
     zonaGrid.appendChild(card);
   });
@@ -351,7 +353,7 @@
     const card = document.createElement('div');
     card.className = 'zona-card soon reveal';
     card.style.setProperty('--i', ZONAS.length + ZONAS_PRONTO.indexOf(z));
-    card.innerHTML = `<div class="zona-icon">${z.icon}</div><div class="zona-name">${z.name}</div><div class="zona-badge soon-badge">Próximamente</div>`;
+    card.innerHTML = `<img class="zona-arte" src="../imagenes/arte/${z.arte}.webp" alt="" width="640" height="400" loading="lazy"><div class="zona-name">${z.name}</div><div class="zona-badge soon-badge">Próximamente</div>`;
     zonaGrid.appendChild(card);
   });
 

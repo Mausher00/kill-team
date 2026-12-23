@@ -2,7 +2,7 @@
 //  sw.js — Service worker: la app funciona sin conexión.
 //  GENERADO por herramientas/pwa/generar_sw.py — no editar a mano.
 // ============================================================
-const VERSION = '4aabb98e52';
+const VERSION = 'e23acf84f2';
 const CORE = [
 "index.html",
 "builder.html",
@@ -135,6 +135,16 @@ const IMAGES = [
 "imagenes/abordadores-armada.webp",
 "imagenes/alaasesina.webp",
 "imagenes/aquelarre-disforme.webp",
+"imagenes/arte/campana.webp",
+"imagenes/arte/comunidad.webp",
+"imagenes/arte/historial.webp",
+"imagenes/arte/liga.webp",
+"imagenes/arte/marcador.webp",
+"imagenes/arte/portada.webp",
+"imagenes/arte/zona-guerra.webp",
+"imagenes/arte/zona-horcasombria.webp",
+"imagenes/arte/zona-necropolis.webp",
+"imagenes/arte/zona-orbital.webp",
 "imagenes/asaltantes-phobos-img/adepto-helix-infiltrador.webp",
 "imagenes/asaltantes-phobos-img/combatiente-incursor.webp",
 "imagenes/asaltantes-phobos-img/combatiente-infiltrador.webp",
